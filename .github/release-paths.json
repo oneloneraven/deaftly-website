@@ -10,6 +10,7 @@
     "vitest.config.js",
     "e2e/",
     "wdio.conf.js",
+    "marketing/",
     ".bootstrap/record.json"
   ],
   "noneForbidden": ["infra/", "migrations/", "wrangler.jsonc"]
