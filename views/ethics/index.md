@@ -16,7 +16,7 @@ This site and the app are built to WCAG 2.2 AA. We test every page automatically
 
 ## No tracking
 
-There's no tracking, advertising or analytics on this site or in the app, and no cookies on this site. We don't sell or share data, and we don't build profiles. Our [privacy page](/privacy/) has the details.
+There's no tracking or advertising on this site or in the app, and no cookies on this site. The site counts visits and downloads without identifying anyone, and the app has no analytics. We don't sell or share data, and we don't build profiles. Our [privacy page](/privacy/) has the details.
 
 ## Building with AI
 

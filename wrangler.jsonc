@@ -24,6 +24,12 @@
         "directory": "./dist",
         "binding": "ASSETS"
       },
+      "analytics_engine_datasets": [
+        {
+          "binding": "ANALYTICS",
+          "dataset": "deaftly_downloads"
+        }
+      ],
       "routes": [
         {
           "pattern": "deaftly.com/*",

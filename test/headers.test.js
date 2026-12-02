@@ -9,10 +9,14 @@ test("every path gets a Content-Security-Policy", () => {
   expect(csp).toBeTruthy();
 });
 
-test("the policy allows only the site's own origin", () => {
+const BEACON = "https://static.cloudflareinsights.com";
+const BEACON_REPORTS = "https://cloudflareinsights.com";
+
+test("the policy allows only the site's own origin, plus Cloudflare Web Analytics' beacon", () => {
   for (const directive of [
     "default-src 'self'",
-    "script-src 'self'",
+    `script-src 'self' ${BEACON};`,
+    `connect-src 'self' ${BEACON_REPORTS};`,
     "style-src 'self'",
     "font-src 'self'",
     "form-action 'self'",
@@ -22,7 +26,8 @@ test("the policy allows only the site's own origin", () => {
   ]) {
     expect(csp).toContain(directive);
   }
-  expect(csp).not.toMatch(/https?:|'unsafe-inline'|'unsafe-eval'|\*/);
+  const others = csp.replaceAll(BEACON, "").replaceAll(BEACON_REPORTS, "");
+  expect(others).not.toMatch(/https?:|'unsafe-inline'|'unsafe-eval'|\*/);
 });
 
 test("the policy doesn't upgrade requests, which breaks Safari on a local http server", () => {
@@ -36,8 +41,9 @@ test("the feedback page replaces the site policy rather than adding a second one
   expect(feedbackBlock).toMatch(/^\s*! Content-Security-Policy\n/);
 });
 
-test("the feedback page allows only Turnstile and posting to Engage beyond the site's own origin", () => {
-  expect(feedbackCsp).toContain("script-src 'self' https://challenges.cloudflare.com");
+test("the feedback page allows only Turnstile, the beacon and posting to Engage beyond the site's own origin", () => {
+  expect(feedbackCsp).toContain(`script-src 'self' https://challenges.cloudflare.com ${BEACON};`);
+  expect(feedbackCsp).toContain(`connect-src 'self' ${BEACON_REPORTS};`);
   expect(feedbackCsp).toContain("frame-src https://challenges.cloudflare.com");
   expect(feedbackCsp).toContain("form-action https://engage-api.oneloneraven.com");
   expect(feedbackCsp).toContain("frame-ancestors 'none'");

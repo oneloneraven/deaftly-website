@@ -26,6 +26,7 @@ test("picks the newest release that isn't a draft or prerelease", async () => {
   expect(latest.version).toBe("1.4.0");
   expect(latest.tag).toBe("v1.4.0");
   expect(latest.apkUrl).toMatch(/\/v1\.4\.0\/deaftly-1\.4\.0\.apk$/);
+  expect(latest.downloadPath).toBe("/download/apk/1.4.0");
   expect(latest.apkSizeMb).toBe("8.2");
   expect(latest.publishedAt).toBe("2026-11-11T09:30:00Z");
   expect(latest.releases.map(r => r.tag)).toEqual(["v1.4.0", "v1.3.0"]);
@@ -90,4 +91,12 @@ test("release notes keep the change lines and drop GitHub's boilerplate", () => 
 test("release notes are empty when the body has no change lines", () => {
   expect(releaseNotes("")).toEqual([]);
   expect(releaseNotes(null)).toEqual([]);
+});
+
+test("a release whose APK isn't named deaftly-<version>.apk is left out, since the download route builds that name", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const renamed = release("1.4.0", { assets: [{ ...asset("1.4.0"), name: "app-release.apk" }] });
+  const latest = await fetchLatestRelease(respond([renamed, release("1.3.0")]));
+  expect(latest.version).toBe("1.3.0");
+  warn.mockRestore();
 });

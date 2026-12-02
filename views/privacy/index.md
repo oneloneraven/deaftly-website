@@ -42,7 +42,8 @@ In a side by side chat, the other person can turn on voice typing to speak their
 
 ## This website
 
-- **No cookies, no analytics and no tracking.** We don't use advertising or analytics tools, and we don't set cookies.
+- **No cookies and no tracking.** We don't set cookies, and we don't use advertising or analytics companies.
+- **Counting visits and downloads.** Our hosting counts visits to the site and downloads of the app. That includes which page you looked at, which website sent you, your country, and what kind of device and browser you use. It doesn't keep your IP address or set anything on your device, and we can't link one visit to another. We use these totals to see which pages help people and how many people download Deaftly.
 - **Visiting the site.** Like any website, our hosting provider handles your IP address and the pages you ask for, so it can deliver them and protect the site from attacks. It keeps this only briefly, for those purposes.
 - **Fonts and images** are served from this site, so your visit doesn't send requests to anyone else. The feedback page is the one exception: it loads a check from our hosting provider that you're not a bot.
 
