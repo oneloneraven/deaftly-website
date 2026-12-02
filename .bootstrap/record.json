@@ -9,7 +9,8 @@
   ],
   "visibility": "public",
   "flags": {
-    "beta": false
+    "beta": false,
+    "uptime": true
   },
   "skipped": {
     "github:core:5-link": "user project can't link an org repo"
