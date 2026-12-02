@@ -78,3 +78,59 @@ test("only GET and HEAD reach the download route", async () => {
   expect(response.status).toBe(405);
   expect(points).toHaveLength(0);
 });
+
+const TOKEN = "0123456789abcdef0123456789abcdef";
+const PAGE = "<!doctype html><html><body><main>Hi</main></body></html>";
+const html = {
+  ...env,
+  WEB_ANALYTICS_TOKEN: TOKEN,
+  ASSETS: {
+    fetch: async () =>
+      new Response(PAGE, { headers: { "Content-Type": "text/html", "Content-Length": "55", ETag: '"abc"' } }),
+  },
+};
+const BEACON = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${TOKEN}"}'></script>`;
+
+test("pages get the Web Analytics beacon just before </body>", async () => {
+  const response = await worker.fetch(new Request("https://deaftly.com/"), html);
+  expect(await response.text()).toBe(PAGE.replace("</body>", `${BEACON}</body>`));
+  expect(response.headers.get("Vary")).toContain("Sec-GPC");
+  expect(response.headers.get("Vary")).toContain("DNT");
+  expect(response.headers.get("Content-Length")).toBeNull();
+  expect(response.headers.get("ETag")).toBeNull();
+});
+
+test.each([
+  ["Global Privacy Control", { "Sec-GPC": "1" }],
+  ["Do Not Track", { DNT: "1" }],
+])("a browser sending %s gets no beacon", async (_, headers) => {
+  const response = await worker.fetch(new Request("https://deaftly.com/", { headers }), html);
+  expect(await response.text()).toBe(PAGE);
+  expect(response.headers.get("Vary")).toContain("Sec-GPC");
+});
+
+test("without a token (preview, e2e) pages are served unchanged", async () => {
+  const response = await worker.fetch(new Request("https://deaftly.com/"), { ...html, WEB_ANALYTICS_TOKEN: undefined });
+  expect(await response.text()).toBe(PAGE);
+});
+
+test("a token that isn't 32 hex characters is never written into the page", async () => {
+  const response = await worker.fetch(new Request("https://deaftly.com/"), {
+    ...html,
+    WEB_ANALYTICS_TOKEN: "x'><script>alert(1)</script>",
+  });
+  expect(await response.text()).toBe(PAGE);
+});
+
+test("files that aren't HTML, and responses that aren't 200, pass through untouched", async () => {
+  const css = await worker.fetch(new Request("https://deaftly.com/styles/site.css"), {
+    ...html,
+    ASSETS: { fetch: async () => new Response("body{}", { headers: { "Content-Type": "text/css" } }) },
+  });
+  expect(await css.text()).toBe("body{}");
+  const notModified = await worker.fetch(new Request("https://deaftly.com/"), {
+    ...html,
+    ASSETS: { fetch: async () => new Response(null, { status: 304, headers: { "Content-Type": "text/html" } }) },
+  });
+  expect(notModified.status).toBe(304);
+});

@@ -4,8 +4,35 @@ const DOWNLOAD = /^\/download\/apk\/(\d{1,4}\.\d{1,4}\.\d{1,4})$/;
 
 /**
  * @typedef {{ writeDataPoint: (point: import("./count.js").DataPoint) => void }} AnalyticsEngine
- * @typedef {{ ASSETS: { fetch: (request: Request) => Promise<Response> }, ANALYTICS?: AnalyticsEngine, APP_ENV: string, RELEASE_VERSION?: string }} Env
+ * @typedef {{ ASSETS: { fetch: (request: Request) => Promise<Response> }, ANALYTICS?: AnalyticsEngine, WEB_ANALYTICS_TOKEN?: string, APP_ENV: string, RELEASE_VERSION?: string }} Env
  */
+
+const TOKEN = /^[a-f0-9]{32}$/;
+
+/** @param {Request} request */
+const optedOut = request => request.headers.get("Sec-GPC") === "1" || request.headers.get("DNT") === "1";
+
+/**
+ * Adds Cloudflare Web Analytics' beacon to a page, unless the browser asks not to be tracked. The beacon is added
+ * here rather than by Cloudflare's automatic injection, so the opt-out the privacy page promises is honoured.
+ * @param {Request} request
+ * @param {Env} env
+ * @param {Response} response
+ */
+async function withBeacon(request, env, response) {
+  if (response.status !== 200 || !response.headers.get("Content-Type")?.startsWith("text/html")) return response;
+  const headers = new Headers(response.headers);
+  headers.append("Vary", "Sec-GPC, DNT");
+  const token = env.WEB_ANALYTICS_TOKEN;
+  if (!token || !TOKEN.test(token) || optedOut(request)) return new Response(response.body, { status: 200, headers });
+  const page = await response.text();
+  const at = page.lastIndexOf("</body>");
+  if (at === -1) return new Response(page, { status: 200, headers });
+  headers.delete("Content-Length");
+  headers.delete("ETag");
+  const beacon = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
+  return new Response(`${page.slice(0, at)}${beacon}${page.slice(at)}`, { status: 200, headers });
+}
 
 /**
  * Counts a download, then sends it to that version's APK on GitHub Releases, which stays the one source of the file.
@@ -49,6 +76,6 @@ export default {
         },
       );
     }
-    return env.ASSETS.fetch(request);
+    return withBeacon(request, env, await env.ASSETS.fetch(request));
   },
 };

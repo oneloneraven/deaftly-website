@@ -74,6 +74,7 @@ test("the site says it counts visits and downloads without identifying anyone, a
   const privacy = await text("/privacy/");
   expect(privacy).toMatch(/counts visits to the site and downloads of the app/);
   expect(privacy).toMatch(/doesn't keep your IP address or set anything on your device/);
+  expect(privacy).toMatch(/Global Privacy Control signal, we don't count your visit/);
   for (const path of ["/privacy/", "/ethics/"])
     expect(await text(path)).not.toMatch(/no cookies, no analytics|analytics on this site/i);
 });
