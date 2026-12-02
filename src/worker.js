@@ -12,26 +12,36 @@ const TOKEN = /^[a-f0-9]{32}$/;
 /** @param {Request} request */
 const optedOut = request => request.headers.get("Sec-GPC") === "1" || request.headers.get("DNT") === "1";
 
+/** A fresh nonce per page. Cloudflare reads it from the policy and adds it to the scripts it injects (Bot Fight Mode). */
+function nonce() {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+}
+
 /**
- * Adds Cloudflare Web Analytics' beacon to a page, unless the browser asks not to be tracked. The beacon is added
- * here rather than by Cloudflare's automatic injection, so the opt-out the privacy page promises is honoured.
+ * Prepares a page: a nonce in its own policy's script-src, no validators (so a revalidated page never keeps an old
+ * nonce), and Cloudflare Web Analytics' beacon unless the browser asks not to be tracked. The beacon is added here
+ * rather than by Cloudflare's automatic injection, so the opt-out the privacy page promises is honoured.
  * @param {Request} request
  * @param {Env} env
  * @param {Response} response
  */
-async function withBeacon(request, env, response) {
+async function page(request, env, response) {
   if (response.status !== 200 || !response.headers.get("Content-Type")?.startsWith("text/html")) return response;
   const headers = new Headers(response.headers);
   headers.append("Vary", "Sec-GPC, DNT");
+  headers.delete("ETag");
+  headers.delete("Last-Modified");
+  const policy = headers.get("Content-Security-Policy");
+  if (policy)
+    headers.set("Content-Security-Policy", policy.replace("script-src 'self'", `script-src 'self' 'nonce-${nonce()}'`));
   const token = env.WEB_ANALYTICS_TOKEN;
   if (!token || !TOKEN.test(token) || optedOut(request)) return new Response(response.body, { status: 200, headers });
-  const page = await response.text();
-  const at = page.lastIndexOf("</body>");
-  if (at === -1) return new Response(page, { status: 200, headers });
+  const html = await response.text();
+  const at = html.lastIndexOf("</body>");
+  if (at === -1) return new Response(html, { status: 200, headers });
   headers.delete("Content-Length");
-  headers.delete("ETag");
   const beacon = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
-  return new Response(`${page.slice(0, at)}${beacon}${page.slice(at)}`, { status: 200, headers });
+  return new Response(`${html.slice(0, at)}${beacon}${html.slice(at)}`, { status: 200, headers });
 }
 
 /**
@@ -76,6 +86,6 @@ export default {
         },
       );
     }
-    return withBeacon(request, env, await env.ASSETS.fetch(request));
+    return page(request, env, await env.ASSETS.fetch(request));
   },
 };

@@ -134,3 +134,52 @@ test("files that aren't HTML, and responses that aren't 200, pass through untouc
   });
   expect(notModified.status).toBe(304);
 });
+
+const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self'";
+const withCsp = (/** @type {string} */ policy) => ({
+  ...html,
+  ASSETS: {
+    fetch: async () =>
+      new Response(PAGE, {
+        headers: { "Content-Type": "text/html", "Content-Security-Policy": policy, ETag: '"abc"' },
+      }),
+  },
+});
+const nonceOf = (/** @type {Response} */ response) =>
+  response.headers.get("Content-Security-Policy")?.match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1];
+
+test("each page's script-src gets a fresh nonce, which Cloudflare puts on the scripts it injects", async () => {
+  const first = await worker.fetch(new Request("https://deaftly.com/"), withCsp(CSP));
+  const second = await worker.fetch(new Request("https://deaftly.com/"), withCsp(CSP));
+  const nonce = nonceOf(first);
+  expect(nonce).toMatch(/^[A-Za-z0-9+/]{22}==$/);
+  expect(nonceOf(second)).not.toBe(nonce);
+  expect(first.headers.get("Content-Security-Policy")).toBe(
+    `default-src 'self'; script-src 'self' 'nonce-${nonce}' https://static.cloudflareinsights.com; connect-src 'self'`,
+  );
+});
+
+test("a page's own policy keeps its sources, the feedback page's included", async () => {
+  const feedback =
+    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com";
+  const response = await worker.fetch(new Request("https://deaftly.com/feedback/"), withCsp(feedback));
+  expect(response.headers.get("Content-Security-Policy")).toBe(
+    `default-src 'self'; script-src 'self' 'nonce-${nonceOf(response)}' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com`,
+  );
+});
+
+test("pages carry no validator, so a revalidated page can never keep an old nonce", async () => {
+  for (const request of [
+    new Request("https://deaftly.com/"),
+    new Request("https://deaftly.com/", { headers: { DNT: "1" } }),
+  ]) {
+    const response = await worker.fetch(request, withCsp(CSP));
+    expect(response.headers.get("ETag")).toBeNull();
+    expect(nonceOf(response)).toBeTruthy();
+  }
+});
+
+test("a page without a policy isn't given one", async () => {
+  const response = await worker.fetch(new Request("https://deaftly.com/"), html);
+  expect(response.headers.get("Content-Security-Policy")).toBeNull();
+});
