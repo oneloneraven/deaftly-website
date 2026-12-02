@@ -12,15 +12,16 @@ One Lone Raven. Contact: support@deaftly.com, as published on the privacy page.
 
 | Processor | What it receives | Purpose | Location |
 |---|---|---|---|
-| Cloudflare (hosting, Workers) | Visitors' IP addresses and request details; the Turnstile bot check on the feedback page | Serving the site, protecting it from attacks, checking feedback submissions aren't from bots | Global edge network |
+| Cloudflare (hosting, Workers, Web Analytics, Workers Analytics Engine) | Visitors' IP addresses and request details; the Turnstile bot check on the feedback page; cookie-free page analytics; download counts (version, source page, country, device class) | Serving the site, protecting it from attacks, checking feedback submissions aren't from bots, counting visits and downloads | Global edge network |
 
 ## Processing activities
 
 | Data | Purpose | Lawful basis | Retention | Who can see it |
 |---|---|---|---|---|
 | IP address and request details | Delivering pages and protecting the site | Legitimate interests | The hosting provider's short-lived security logs only; the project keeps none | Cloudflare |
+| Visit counts (page, referring site, country, device and browser type) from Web Analytics, and download counts (app version, source page, country, device class) | Understanding how the site is used and how many people download the app | Legitimate interests, for every visitor (assessment in the vault's ADR-0006) | Web Analytics' fixed retention; raw download counts about three months in Analytics Engine; daily totals indefinitely in Engage | The owner |
 
-The site sets no cookies and runs no analytics or tracking.
+The site sets no cookies and does no tracking. It counts visits and downloads without identifying anyone: no IP address, user-agent string or identifier is kept, and nothing is stored on or read from the visitor's device beyond what Web Analytics' cookie-free beacon measures about the page load.
 
 The feedback form posts straight to Engage (ADR-0005), and Email Routing hands mail for `hello@`, `support@` and Engage's signed `reply+…@` addresses to Engage's Worker; anything else sent to deaftly.com is dropped. Engage replies from `hello@deaftly.com` through Cloudflare Email Sending. Engage's own record of processing covers what it stores, for how long and who sees it. Deaftly's product settings use the default 12-month retention.
 

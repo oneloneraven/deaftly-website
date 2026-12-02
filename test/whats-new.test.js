@@ -13,7 +13,7 @@ test("releases are listed newest first, each with its date, notes and download",
   expect(entries[0].querySelector("time")?.getAttribute("datetime")).toBe("2026-11-11");
   expect([...entries[0].querySelectorAll("li")].map(text)).toEqual(["Add a BSL interpreter built-in template"]);
   expect(entries[1].querySelector("a.release__download")?.getAttribute("href")).toBe(
-    fixture[1].assets[0].browser_download_url,
+    `/download/apk/${fixture[1].tag_name.slice(1)}`,
   );
 });
 

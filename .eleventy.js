@@ -24,7 +24,7 @@ function assetUrl(path) {
 export default function (config) {
   config.addPassthroughCopy({ static: "/" });
   config.addFilter("asset", assetUrl);
-  config.addFilter("appData", (/** @type {{ version: string, apkUrl: string, publishedAt: string }} */ release) =>
+  config.addFilter("appData", (/** @type {{ version: string, downloadPath: string, publishedAt: string }} */ release) =>
     JSON.stringify({
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
@@ -32,7 +32,7 @@ export default function (config) {
       description:
         "Helps deaf people talk with people who can hear: show a message in big, clear text, use ready-made templates, or chat face to face on one phone.",
       url: "https://deaftly.com/",
-      downloadUrl: release.apkUrl,
+      downloadUrl: `https://deaftly.com${release.downloadPath}`,
       operatingSystem: "Android 8.0+",
       applicationCategory: "CommunicationApplication",
       softwareVersion: release.version,

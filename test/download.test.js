@@ -21,7 +21,7 @@ test("three ways to install, with the stores coming soon", async () => {
 test("the download button points at the latest APK, with its version and size beside it", async () => {
   const doc = await page("/download/");
   const button = doc.querySelector("a.download-apk");
-  expect(button?.getAttribute("href")).toBe(fixture[0].assets[0].browser_download_url);
+  expect(button?.getAttribute("href")).toBe(`/download/apk/${fixture[0].tag_name.slice(1)}`);
   expect(text(button)).toBe("Download");
   const meta = text(doc.querySelector(".install-card__meta"));
   expect(meta).toContain("1.4.0");

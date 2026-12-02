@@ -21,7 +21,7 @@ description: Every Deaftly release, newest first, with what changed and a downlo
 {% else %}
 <p>Small fixes and improvements.</p>
 {% endif %}
-<a class="release__download" href="{{ entry.apkUrl }}">Download version {{ entry.version }} ({{ entry.apkSizeMb }} MB)</a>
+<a class="release__download" href="{{ entry.downloadPath }}">Download version {{ entry.version }} ({{ entry.apkSizeMb }} MB)</a>
 </article>
 {% endfor %}
 </div>

@@ -10,7 +10,8 @@
   },
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": ["/*", "!/fonts/*", "!/styles/*", "!/scripts/*", "!/screenshots/*", "!/og/*"]
   },
   "vars": {
     "APP_ENV": "development"
@@ -18,12 +19,20 @@
   "env": {
     "production": {
       "vars": {
-        "APP_ENV": "production"
+        "APP_ENV": "production",
+        "WEB_ANALYTICS_TOKEN": "be0d2f6b624d467dac71623bb32d49d2"
       },
       "assets": {
         "directory": "./dist",
-        "binding": "ASSETS"
+        "binding": "ASSETS",
+        "run_worker_first": ["/*", "!/fonts/*", "!/styles/*", "!/scripts/*", "!/screenshots/*", "!/og/*"]
       },
+      "analytics_engine_datasets": [
+        {
+          "binding": "ANALYTICS",
+          "dataset": "deaftly_downloads"
+        }
+      ],
       "routes": [
         {
           "pattern": "deaftly.com/*",
@@ -37,7 +46,8 @@
       },
       "assets": {
         "directory": "./dist",
-        "binding": "ASSETS"
+        "binding": "ASSETS",
+        "run_worker_first": ["/*", "!/fonts/*", "!/styles/*", "!/scripts/*", "!/screenshots/*", "!/og/*"]
       },
       "workers_dev": true,
       "preview_urls": true,
@@ -53,7 +63,8 @@
       },
       "assets": {
         "directory": "./dist",
-        "binding": "ASSETS"
+        "binding": "ASSETS",
+        "run_worker_first": ["/*", "!/fonts/*", "!/styles/*", "!/scripts/*", "!/screenshots/*", "!/og/*"]
       }
     }
   }
