@@ -865,7 +865,8 @@ code {
   font-size: 1rem;
 }
 
-.situation blockquote {
+.situation blockquote,
+.article blockquote {
   margin: 1.5rem 0;
   padding: 1.25rem 1.5rem;
   border-radius: var(--radius-small);
@@ -873,7 +874,8 @@ code {
   font-size: 1.25rem;
 }
 
-.situation blockquote p {
+.situation blockquote p,
+.article blockquote p {
   margin: 0;
 }
 

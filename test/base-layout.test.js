@@ -29,7 +29,7 @@ test("the main navigation lists Tour, Situations and Get the app, in order", asy
 test("the footer lists every statement page, in order", async () => {
   const doc = await page("/");
   const links = [...doc.querySelectorAll('footer nav[aria-label="Footer"] a')].map(text);
-  expect(links).toEqual(["Help", "What's new", "Ethics and sustainability", "Privacy", "Feedback"]);
+  expect(links).toEqual(["Help", "Articles", "What's new", "Ethics and sustainability", "Privacy", "Feedback"]);
 });
 
 test("pages load fonts and styles from the site itself", async () => {
