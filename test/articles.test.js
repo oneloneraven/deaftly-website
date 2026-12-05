@@ -2,28 +2,30 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { page } from "./helpers/build.js";
 
-const articles = JSON.parse(readFileSync("views/_data/articles.json", "utf8")).map(article => article.url);
+const articles = JSON.parse(readFileSync("views/_data/articles.json", "utf8"));
 
-test("the articles index links to every article, and every article links back", async () => {
-  const hub = await page("/articles/");
-  const links = [...hub.querySelectorAll("main .situation-grid a")].map(link => link.getAttribute("href"));
-  expect(links).toEqual(articles);
-  for (const url of articles) {
+/** @param {Element} element */
+const text = element => element.textContent?.trim();
+
+test("the help menu has a Help section and an Articles section listing every article", async () => {
+  const doc = await page("/help/");
+  expect([...doc.querySelectorAll(".help-menu h2")].map(text)).toEqual(["Help", "Articles"]);
+  const links = [...doc.querySelectorAll('nav[aria-label="Articles"] a')];
+  expect(links.map(link => link.getAttribute("href"))).toEqual(articles.map(article => article.url));
+  expect(links.map(text)).toEqual(articles.map(article => article.title));
+});
+
+test("each article sits in the help layout and is marked current in the menu", async () => {
+  for (const { url } of articles) {
     const doc = await page(url);
     expect(doc.querySelectorAll("h1").length, url).toBe(1);
-    const back = [...doc.querySelectorAll('main a[href="/articles/"]')].map(link => link.textContent);
-    expect(back, url).toEqual(["← Back to articles", "← Back to articles"]);
+    expect(doc.querySelector(".help .help__content.article"), url).not.toBeNull();
+    expect(doc.querySelector('nav[aria-label="Articles"] a[aria-current="page"]')?.getAttribute("href"), url).toBe(url);
   }
 });
 
-test("the footer links to the articles", async () => {
-  const doc = await page("/");
-  const link = [...doc.querySelectorAll('footer nav[aria-label="Footer"] a')].find(a => a.textContent === "Articles");
-  expect(link?.getAttribute("href")).toBe("/articles/");
-});
-
 test("every article's tables can be scrolled by keyboard and are named", async () => {
-  for (const url of articles) {
+  for (const { url } of articles) {
     const doc = await page(url);
     for (const table of doc.querySelectorAll("main table")) {
       const region = table.closest(".table-scroll");
@@ -34,8 +36,8 @@ test("every article's tables can be scrolled by keyboard and are named", async (
 });
 
 test("article copy has no en or em dashes", async () => {
-  for (const url of articles) {
-    const text = (await page(url)).querySelector("main article")?.textContent ?? "";
-    expect(text, url).not.toMatch(/[–—]/);
+  for (const { url } of articles) {
+    const body = (await page(url)).querySelector("main article")?.textContent ?? "";
+    expect(body, url).not.toMatch(/[–—]/);
   }
 });

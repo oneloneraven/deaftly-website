@@ -1,10 +1,10 @@
 ---
 layout: base.njk
 ---
-<article class="wrap section section--tight prose article">
-<p class="back-link"><a href="/articles/">← Back to articles</a></p>
+<div class="wrap help">
+{% include "help-menu.njk" %}
+<article class="help__content prose article">
 {{ content | safe }}
-<p class="back-link back-link--end"><a href="/articles/">← Back to articles</a></p>
 </article>
-
-{% include "get-deaftly.njk" %}
+{% include "help-feedback.njk" %}
+</div>

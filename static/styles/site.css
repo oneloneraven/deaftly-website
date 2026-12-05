@@ -686,6 +686,19 @@ code {
   padding: 0 1.25rem;
 }
 
+.help-menu__heading {
+  margin: 0.75rem 0 0.5rem;
+  padding: 0 0.75rem;
+  color: var(--ink);
+  font-size: 1.25rem;
+}
+
+.help-menu nav + nav {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
 .help-menu ul {
   margin: 0;
   padding: 0;
