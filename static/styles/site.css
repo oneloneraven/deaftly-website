@@ -654,10 +654,6 @@ code {
     grid-template-rows: auto 1fr;
     column-gap: 2.5rem;
   }
-
-  .help-menu > summary {
-    display: none;
-  }
 }
 
 .help-menu {
@@ -680,10 +676,29 @@ code {
   margin-bottom: 0.75rem;
 }
 
+@media (min-width: 48rem) {
+  .help-menu > summary {
+    display: none;
+  }
+}
+
 .help-feedback {
   grid-area: feedback;
   align-self: start;
   padding: 0 1.25rem;
+}
+
+.help-menu__heading {
+  margin: 0 0 0.5rem;
+  padding: 0 0.75rem;
+  color: var(--accent-strong);
+  font-size: 1.25rem;
+}
+
+.help-menu nav + nav {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
 }
 
 .help-menu ul {
@@ -865,7 +880,8 @@ code {
   font-size: 1rem;
 }
 
-.situation blockquote {
+.situation blockquote,
+.article blockquote {
   margin: 1.5rem 0;
   padding: 1.25rem 1.5rem;
   border-radius: var(--radius-small);
@@ -873,7 +889,8 @@ code {
   font-size: 1.25rem;
 }
 
-.situation blockquote p {
+.situation blockquote p,
+.article blockquote p {
   margin: 0;
 }
 
