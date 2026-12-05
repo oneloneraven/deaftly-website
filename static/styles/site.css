@@ -654,10 +654,6 @@ code {
     grid-template-rows: auto 1fr;
     column-gap: 2.5rem;
   }
-
-  .help-menu > summary {
-    display: none;
-  }
 }
 
 .help-menu {
@@ -680,6 +676,12 @@ code {
   margin-bottom: 0.75rem;
 }
 
+@media (min-width: 48rem) {
+  .help-menu > summary {
+    display: none;
+  }
+}
+
 .help-feedback {
   grid-area: feedback;
   align-self: start;
@@ -687,9 +689,9 @@ code {
 }
 
 .help-menu__heading {
-  margin: 0.75rem 0 0.5rem;
+  margin: 0 0 0.5rem;
   padding: 0 0.75rem;
-  color: var(--ink);
+  color: var(--accent-strong);
   font-size: 1.25rem;
 }
 
