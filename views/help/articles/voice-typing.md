@@ -232,7 +232,7 @@ And because how much marking helps depends on the person, the reader chooses how
 
 ## Two bugs in the engine
 
-There was a problem. With beam search on, the engine often failed to finish a message. In 40 of the 819 clips, 5%, no message was sent even after 3 seconds of silence. With greedy search it was 1. Many other messages gained a word nobody said, like "and" or "i". Once, in café noise, a message never ended and turned into "dededede" for hundreds of characters.
+There was a problem. With beam search on, the engine often failed to finish a message. In 40 of the 819 clips, 5%, no message was sent even after 3 seconds of silence. With greedy search it was 1. Many other messages gained a word nobody said, like "and" or "i". Once, in café noise, a message never ended and turned into "dededede" for hundreds of characters. That one turned out to have nothing to do with beam search, as we found out later.
 
 We traced it to two bugs in sherpa-ncnn's beam search:
 
@@ -273,6 +273,46 @@ But it also finds nonsense, like "an eat a". To choose between them we needed to
 Then we asked how often the error really happens. We ran the Edinburgh International Accents of English Corpus, recordings of video calls between friends with 138,728 words across first- and second-language English, through Deaftly's speech engine. Of 1,931 errors on rare words, only **20** were a phrase heard as one rare word: about 1 in 7,000 words. "Roll a" became "roller", "can go" became "congo", "my cup" became "makeup".
 
 The best setting we found offered the right phrase 17 times, while marking 2,146 words that were already correct. It would also have added 6 to 10 MB to the app. We dropped it. Names stay unmarked.
+
+## Dededede
+
+The "dededede" came back. One of us left voice typing on, switched to another app, and came back a minute later. Nobody had been talking, just a kettle boiling and someone quietly singing. The screen was full of "Dedededede", about 550 characters of it.
+
+It didn't happen on a laptop. We ran the same model with the same settings through café, station and traffic noise, steady hiss, low rumble and synthetic humming, 5 minutes of each, and never saw it. So we went back to the phone, a OnePlus 13, and recreated the conditions from the first time we'd seen it: one recogniser fed every one of the 819 test clips back to back, like one very long conversation.
+
+It broke 991 seconds in, about 16 minutes, during café noise. Worse, it never recovered. Every one of the remaining 667 clips came out as "dededede" and nothing else.
+
+### Why
+
+The speech model doesn't start from scratch with each chunk of sound. It carries a memory forward, so it knows what came just before. Deaftly keeps one recogniser for as long as voice typing is on, even while you're in another app, so that memory runs for the whole conversation.
+
+On phones, ncnn stores numbers in a 16-bit format called half precision by default. It's faster than the usual 32 bits, but it can't hold a number bigger than 65,504. On the phone, one value in the model's memory grew past that. It became infinity, then "not a number", and from then on every calculation that touched it was garbage. Laptops use 32-bit numbers, which is why we'd never seen it there.
+
+### Choosing a fix
+
+We tried each option on the same long run of clips:
+
+<div class="table-scroll" role="region" aria-label="Fixes for the runaway" tabindex="0">
+
+| Option | Runs away? | Cost |
+|---|---|---|
+| Half precision, as shipped | Yes, at 991 seconds, for good | |
+| Half precision storage, 32-bit sums | Yes, at exactly the same point | Slower |
+| 32-bit throughout | No | About 1.5 times slower |
+| Clear the memory after every message | No | Drops the first words of the next message |
+| bfloat16 | No | About 8% slower |
+
+</div>
+
+Clearing the memory looked tempting, but without it the model needs a moment to get going: "I am a lucky man" became "A lucky man". The second row showed that the problem was in how the numbers are stored, not how they're added up.
+
+bfloat16 is another 16-bit format. It keeps the same range as 32-bit numbers and gives up some precision instead, so the memory can't overflow. On all 819 clips its word error rate was 4.9%, the same as before, and every noise type stayed within 0.4 points.
+
+### Belt and braces
+
+We added two safety nets as well. If the model's memory ever goes bad again, the recogniser starts afresh instead of staying broken. You'd lose the message in progress, not the rest of the conversation. And Deaftly never shows or sends a word that's just one short sound repeated over and over. Repeated words, like "no no no no", still come through.
+
+A new test now feeds all 819 clips, 88 minutes of speech, through one recogniser and fails if the messages stop coming.
 
 ## What's still hard
 
