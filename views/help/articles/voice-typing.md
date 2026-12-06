@@ -318,7 +318,7 @@ A new test now feeds all 819 clips, 88 minutes of speech, through one recogniser
 
 - **Names and places.** No engine can reliably write "Okonkwo" or "Aaliyah" from sound alone. Marking at least shows you where to look.
 - **Regional words.** Everyday words and place names that aren't in SCOWL get marked when they shouldn't. A personal dictionary, so you can teach Deaftly your words, is planned.
-- **Older phones.** Every speed figure here comes from a recent flagship phone. We expect a mid-range phone to take two to three times as long, still well within real time, but we haven't measured it yet.
+- **Older phones.** We expected a mid-range phone to take two to three times as long as the flagship. When we measured a Pixel 6a, a mid-range phone from 2022, it was barely slower: a second of speech took about 0.19 seconds, against 0.17 on the flagship, with the same 4.9% word error rate. That was before the bfloat16 fix, which added about 8% on the flagship. Older and cheaper phones are still unmeasured.
 - **Real places.** Read speech mixed with recorded noise isn't the same as someone talking at a busy counter. Recordings of real conversations would tell us more.
 
 ## Thanks
