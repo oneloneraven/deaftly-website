@@ -20,8 +20,15 @@ jobs:
       - name: Run Deploy for the site's latest release
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
-          echo "Redeploying $TAG"
-          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          if [ "$EVENT" = repository_dispatch ]; then
+            APP=$(gh release view --repo oneloneraven/deaftly --json tagName --jq .tagName)
+            REASON="Rebuild for Deaftly $APP"
+          else
+            REASON="Rebuild started by hand"
+          fi
+          echo "Redeploying $TAG: $REASON"
+          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f reason="$REASON"
