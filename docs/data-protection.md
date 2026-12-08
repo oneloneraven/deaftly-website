@@ -12,13 +12,14 @@ One Lone Raven. Contact: support@deaftly.com, as published on the privacy page.
 
 | Processor | What it receives | Purpose | Location |
 |---|---|---|---|
-| Cloudflare (hosting, Workers, Web Analytics, Workers Analytics Engine) | Visitors' IP addresses and request details; the Turnstile bot check on the feedback page; cookie-free page analytics; download counts (version, source page, country, device class) | Serving the site, protecting it from attacks, checking feedback submissions aren't from bots, counting visits and downloads | Global edge network |
+| Cloudflare (hosting, Workers, Web Analytics, Workers Analytics Engine) | Visitors' IP addresses and request details; the Turnstile bot check on the feedback page; cookie-free page analytics; download counts (version, source page, country, device class); request logs and metrics | Serving the site, protecting it from attacks, checking feedback submissions aren't from bots, counting visits and downloads, spotting problems with the site | Global edge network |
 
 ## Processing activities
 
 | Data | Purpose | Lawful basis | Retention | Who can see it |
 |---|---|---|---|---|
 | IP address and request details | Delivering pages and protecting the site | Legitimate interests | The hosting provider's short-lived security logs only; the project keeps none | Cloudflare |
+| Request logs and metrics: route template, method, status, duration, release and environment, plus the country and ray id in the logs, never the IP address, raw path or user-agent | Spotting and fixing problems with the site | Legitimate interests, for every visitor | Logs within the platform's few-day window; request metrics about three months in Analytics Engine | The owner |
 | Visit counts (page, referring site, country, device and browser type) from Web Analytics, and download counts (app version, source page, country, device class) | Understanding how the site is used and how many people download the app | Legitimate interests, for every visitor (assessment in the vault's ADR-0006) | Web Analytics' fixed retention; raw download counts about three months in Analytics Engine; daily totals indefinitely in Engage | The owner |
 
 The site sets no cookies and does no tracking. It counts visits and downloads without identifying anyone: no IP address, user-agent string or identifier is kept, and nothing is stored on or read from the visitor's device beyond what Web Analytics' cookie-free beacon measures about the page load.

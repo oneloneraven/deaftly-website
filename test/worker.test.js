@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import worker from "../src/worker.js";
 
 const BROWSER =
@@ -9,6 +9,8 @@ function recorder() {
   const points = [];
   return { points, ANALYTICS: { writeDataPoint: (/** @type {unknown} */ point) => points.push(point) } };
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 const env = { APP_ENV: "test", RELEASE_VERSION: "v1.2.3", ASSETS: { fetch: async () => new Response("asset") } };
 
@@ -94,19 +96,17 @@ const BEACON = `<script defer src="https://static.cloudflareinsights.com/beacon.
 test("pages get the Web Analytics beacon just before </body>", async () => {
   const response = await worker.fetch(new Request("https://deaftly.com/"), html);
   expect(await response.text()).toBe(PAGE.replace("</body>", `${BEACON}</body>`));
-  expect(response.headers.get("Vary")).toContain("Sec-GPC");
-  expect(response.headers.get("Vary")).toContain("DNT");
   expect(response.headers.get("Content-Length")).toBeNull();
   expect(response.headers.get("ETag")).toBeNull();
 });
 
-test.each([
-  ["Global Privacy Control", { "Sec-GPC": "1" }],
-  ["Do Not Track", { DNT: "1" }],
-])("a browser sending %s gets no beacon", async (_, headers) => {
-  const response = await worker.fetch(new Request("https://deaftly.com/", { headers }), html);
-  expect(await response.text()).toBe(PAGE);
-  expect(response.headers.get("Vary")).toContain("Sec-GPC");
+test("pages don't vary by tracking signals: the site doesn't track anyone, so the signals don't apply", async () => {
+  const response = await worker.fetch(
+    new Request("https://deaftly.com/", { headers: { "Sec-GPC": "1", DNT: "1" } }),
+    html,
+  );
+  expect(await response.text()).toBe(PAGE.replace("</body>", `${BEACON}</body>`));
+  expect(response.headers.get("Vary") ?? "").not.toMatch(/Sec-GPC|DNT/);
 });
 
 test("without a token (preview, e2e) pages are served unchanged", async () => {
@@ -169,17 +169,45 @@ test("a page's own policy keeps its sources, the feedback page's included", asyn
 });
 
 test("pages carry no validator, so a revalidated page can never keep an old nonce", async () => {
-  for (const request of [
-    new Request("https://deaftly.com/"),
-    new Request("https://deaftly.com/", { headers: { DNT: "1" } }),
-  ]) {
-    const response = await worker.fetch(request, withCsp(CSP));
-    expect(response.headers.get("ETag")).toBeNull();
-    expect(nonceOf(response)).toBeTruthy();
-  }
+  const response = await worker.fetch(new Request("https://deaftly.com/"), withCsp(CSP));
+  expect(response.headers.get("ETag")).toBeNull();
+  expect(nonceOf(response)).toBeTruthy();
 });
 
 test("a page without a policy isn't given one", async () => {
   const response = await worker.fetch(new Request("https://deaftly.com/"), html);
   expect(response.headers.get("Content-Security-Policy")).toBeNull();
+});
+
+test("each request is logged and measured by its route template, never its path", async () => {
+  const logged = vi.spyOn(console, "log").mockImplementation(() => {});
+  const REQUESTS = { writeDataPoint: vi.fn() };
+  for (const path of ["/api/health", "/download/apk/1.2.1", "/help/some-page/?q=secret"]) {
+    await worker.fetch(new Request(`https://deaftly.com${path}`, { headers: { "User-Agent": BROWSER } }), {
+      ...env,
+      REQUESTS,
+    });
+  }
+  const routes = ["/api/health", "/download/apk/:param", "other"];
+  const lines = logged.mock.calls.map(([line]) => JSON.parse(line));
+  expect(lines.map(line => line.route)).toEqual(routes);
+  const points = REQUESTS.writeDataPoint.mock.calls.map(([point]) => point);
+  expect(points.map(point => point.blobs[0])).toEqual(routes);
+  expect(JSON.stringify([lines, points])).not.toMatch(/1\.2\.1|some-page|secret/);
+});
+
+test("an uncaught error is answered with a reference, and its message isn't logged", async () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const broken = {
+    ...env,
+    ASSETS: {
+      fetch: async () => {
+        throw new Error("secret detail");
+      },
+    },
+  };
+  const response = await worker.fetch(new Request("https://deaftly.com/"), broken);
+  expect(response.status).toBe(500);
+  expect(await response.text()).toMatch(/quote this reference: [0-9a-f-]{36}/);
+  expect(JSON.stringify(errors.mock.calls)).not.toContain("secret detail");
 });
