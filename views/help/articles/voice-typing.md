@@ -1,40 +1,61 @@
 ---
-title: "How Deaftly learnt to listen: the research behind voice typing"
-description: "How Deaftly's on-device voice typing was built: testing speech-to-text engines in café noise, choosing a model, and marking words it may have misheard."
+title: "Developing Deaftly: the research and devleopment behind Transcribe"
+description: "How Deaftly's on-device transciption engine was built. Testing speech-to-text engines, choosing a model, and marking words it may have misheard."
+author: "Nix Crabtree, Founder"
 ---
 
-# How Deaftly learnt to listen
+# Transcribe in Deaftly 
 
-Side by side started as a typing app. You and the person you're talking to take turns on one phone, each in your own colour, and the conversation reads like a script. It works, but it asks a lot of the hearing person. They're used to talking. Handing them a keyboard slows everything down, and the deaf person ends up waiting.
+Deaftly didn't originally include a speech to text (STT) transcription feature. Live Translate from Google is the de facto standard on Android devices and, frustrating as it can be sometimes, it is statistically very accurate. The most accurate in its class. At least, that was our assumption. 
+ 
+Deaftly's **side by side** chat was the primary communicate feature: two people use the same device to have a conversation by taking turns to type. While this is great at what it does - and relatively unique I think - G (my deaf collaborator) immediately asked if I could build transcription into the app. I was surprised because I was trying to build something new, rather than re-invent the wheel but they explained that, in their experience, hearing people are *much* more conversational if they can just *talk*. So if a hearing person could just speak and have their words appear in the chat on their side, and G could reply in turn by typing on their side, a real conversation flow could happen without having to switch constantly between Live Translate and a notes app.
 
-So we wanted the hearing person to be able to just speak, and have their words appear as text. That sounds like a solved problem. Every phone can do it. This is the story of why it took five rounds of research, about 145,000 words of test speech, two bugs in someone else's code and one idea we threw away, and what we learnt along the way.
+This is the story of the five rounds of research, three open-source engines, seven models, 145,000 words of test speech, some interesting bugs (mostly not ours) and one abandoned idea that went into Deaftly's Transcribe feature, and what we learned along the way.
 
 ## The rule we started with
 
-Two things were fixed before we wrote any code.
+I founded [One Lone Raven](https://oneloneraven.com) on the principles of ethical, privacy-first tech, so two things were decided before we wrote a single line of code:
 
-**Speech is turned into text on the phone.** Someone at a pharmacy counter didn't agree to have their voice sent to a server. Neither did the deaf person whose conversation it is. The sound is never stored or sent anywhere.
+**Speech is turned into text on the phone.**
+Our privacy-first principle means that we don't transfer or store private data (like a recording of someone else's voice and what they say to you) off of your device unless a) there is a good reason, and b) we have clear, informed consent from you. 
 
-**We check who we buy from.** We support the [Boycott, Divestment and Sanctions (BDS) movement](https://bdsmovement.net), and we [check every tool against its lists](/ethics/) before we use it.
+**We check who we buy from.** 
+Our ethical tech principle means that we screen every single provider, supplier, and publisher of the tech we use and make the best decisions we can about the tech we use in and for our products. It's not always the answer we want right now but you can read more about this on our [Ethics statement](/ethics/).
 
-That second rule ruled out the easy answer. Android has a speech recogniser built in, and on most phones it's Google's. Google is a target of BDS's No Tech for Apartheid campaign. Using it would also mean the recognition happens in Google's own process, which has its own network access. We couldn't test that it sends nothing.
+That second rule immediately discounted the the easy answer. Android has a speech recogniser built in, and on most phones it's Google's. The first issue is that Google is a target of the [BDS Movement](https://bdsmovement.net/no-tech-oppression-apartheid-or-genocide). The second is that we would be passing audio through Google's own process, which is black-box to us (we can't see what it does) and it has its own network access to send data off your device.
 
-We didn't want to dismiss it without knowing what we'd be giving up, though. So we measured it alongside everything else, as the yardstick.
+However, it is the benchmark to beat, so we included it in our testing as the baseline to compare our work against. If ours turned out to be bad in comparison, we would have to accept a compromise in order give our users what they need. I don't think either G or I expected that we'd actually beat it.  
 
 ## Round one: four engines and a noisy café
 
-The first question was simple: is there an open-source speech engine, small enough to put inside the app, that's good enough?
+Speech-to-text is built on two things: an engine (the framework that listens and writes), and a model (a dataset of which sounds make what words). 
+
+The the first question was the engine: is there an open-source speech engine, small enough to put inside an app you download to your device, that could be good enough for what we need?
 
 ### How we tested
 
-Read speech is easy. Real life isn't. We built a test that leaned towards real life:
+'Read' speech, like audio books or podcasts, is easy to transcribe. It's typically rehearsed, read by a professional, with clean audio signals. Real life isn't. So we built a test that simulated real conditions.
 
-- **Voices:** 120 recordings from 20 speakers in VCTK, a public collection of read speech from the University of Edinburgh. We picked speakers with English, Scottish, Irish, Northern Irish, Indian and Welsh accents, 6 recordings each.
-- **Noise:** each recording mixed with café, street and station noise from DEMAND, a public set of real background recordings, at two levels. The harder level, 5 dB, is roughly a busy café with the phone held at arm's length.
+**Voices** 
+We took a freely available collection of read speech called the [Voice Cloning Toolkit (VCTK)](https://hdl.handle.net/10283/2950), which is published by the Centre For Speech Technology Research at the University of Edinburgh. It comprises sound recordings of 109 native English speakers with different accents, each reading around 400 sentences. From this set we selected the folllowing:
 
-That gave 840 clips. We ran every engine over every clip and counted the **word error rate**: the share of words it got wrong. Lower is better.
+- Speakers with English, Scottish, Irish, Northern Irish, Indian and Welsh accents* 
+- 4 speakers per accent (2 women and 2 men). The exceptions were: only 3 usable speakers with an Indian accent and 1 with a Welsh accent.
+- 6 recordings from each speaker
 
-The candidates were:
+That gave us a total of 20 speakers and 120 recordings: 24 each for English, Scottish, Irish and Northern Irish accents; 18 for Indian accents; and 6 for Welsh accents.
+
+*we're based in London, so these accents were the focus for this research and development phase
+
+**Background Noise**
+We took a freely available database of 16-channel environmental noise recordings called DEMAND (Diverse Environments Multichannel Acoustic Noise Database). From this we selected three recordings of background noise representing common real-world scenarios our transcription engine would need to process: café, street, and train station. 
+
+**The Benchmark Set**
+We took each of the 120 voice recordings, overlaid each of the 3 background noise recordings at 2 different signal-to-noise ratios (5dB and 10dB), plus a clean recording. This gave us a benchmark set of 840 clips.
+
+We ran the test set in real time through each of the engines and counted the **word error rate**: the share of words it got wrong (lower is better).
+
+**The Engines and Models**
 
 - **sherpa-ncnn**, from the k2-fsa project, with two models trained on LibriSpeech, a collection of audiobooks: a small 20-million-parameter model and a full-size one.
 - **Vosk**, from Alpha Cephei, with its small and large English models.
