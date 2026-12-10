@@ -8,7 +8,7 @@ author: "Nix Crabtree, Founder"
 
 ## Abstract
 
-Deaftly is an Android app that helps deaf people communicate quickly with hearing people through text. Its Transcribe feature turns a hearing person's speech into text on the phone, with no audio leaving the device. This paper describes how the speech engine and model were chosen, how the app marks words it may have misheard, and a re-evaluation of the shipped system on a phone with two corpora: 819 clips of read British, Irish and Indian English speech with added café, street and station noise, and 9,228 segments of conversational speech in 24 accents of English from video calls. It then reports a structured experiment on whether a language model of 150 MB or less, given the right prompt, context and parameters, can correct the transcription. On the read speech, the shipped system's word error rate is 4.4% (95% interval 3.4% to 5.5%). On the held-out half of the conversational speech it is 25.1%; only 0.5% of those reference words are rare words or names. At the default level, marking catches 27% of misheard words in read speech and 29% in conversation, while marking 1.7% and 2.2% of correct words. Of five ways of using a small language model, only rescoring the engine's alternative hypotheses improved accuracy. SmolLM2-135M-Instruct reduced errors on everyday words by 2.5% on held-out conversation and by 18% on read speech, but turned about 1% of correct messages into wrong ones and needed 207 MB of memory, so it does not meet the bar we set before testing. Asking a model to choose between hypotheses, or to rewrite the message, made transcripts worse in every one of 40 configurations.
+Deaftly is an Android app that helps deaf people communicate quickly with hearing people through text. Its Transcribe feature turns a hearing person's speech into text on the phone, with no audio leaving the device. This paper describes how the speech engine and model were chosen, how the app marks words it may have misheard, and a re-evaluation of the shipped system on a phone with two corpora: 819 clips of read British, Irish and Indian English speech with added café, street and station noise, and 9,228 segments of conversational speech in 24 accents of English from video calls. It then reports a structured experiment on whether a language model of 150 MB or less, given the right prompt, context and parameters, can correct the transcription. On the read speech, the shipped system's word error rate is 4.4% (95% interval 3.4% to 5.5%). On the held-out half of the conversational speech it is 25.1%; only 0.5% of those reference words are rare words or names. At the default level, marking catches 27% of misheard words in read speech and 29% in conversation, while marking 1.7% and 2.2% of correct words. Of five ways of using a small language model, only rescoring the engine's alternative hypotheses improved accuracy. SmolLM2-135M-Instruct reduced errors on everyday words by 2.5% on held-out conversation and by 18% on read speech, but turned about 1% of correct messages into wrong ones and needed 212 MB of memory, so it does not meet the bar we set before testing. Asking a model to choose between hypotheses, or to rewrite the message, made transcripts worse in every one of 40 configurations.
 
 Earlier versions of this article reported several figures that could not be reproduced from the recorded data, or that overstated what the data showed. Section 9 lists each correction.
 
@@ -194,9 +194,9 @@ The app shows greedy search's text. On the read speech, beam search's own first 
 
 ### 5.3 Speed and memory
 
-On the read speech, the engine processed a second of audio in 0.116 seconds on average (95th percentile 0.132), and the slowest 100 ms chunk took 57 ms. A message appeared a median of 2.27 seconds after the audio ended, which is the 2.0 second pause rule plus processing. The app's memory (proportional set size) peaked at 345 MB, and loading the model took a median of 0.78 seconds.
+On the read speech, the engine processed a second of audio in 0.116 seconds on average (95th percentile 0.132), and the slowest 100 ms chunk took 57 ms. A message appeared a median of 2.27 seconds after the audio ended, which is the 2.0 second pause rule plus processing. The app's memory (proportional set size, in MB of 10⁶ bytes) peaked at 362 MB, and loading the model took a median of 0.78 seconds.
 
-The conversational run was slower: 0.149 seconds per second of audio on average (95th percentile 0.184), slowest chunk 90 ms, memory 403 MB and model load 1.5 seconds. That run lasted nearly five hours with the phone charging, so some of the difference may be heat; we did not separate the two.
+The conversational run was slower: 0.149 seconds per second of audio on average (95th percentile 0.184), slowest chunk 90 ms, memory 422 MB and model load 1.5 seconds. That run lasted nearly five hours with the phone charging, so some of the difference may be heat; we did not separate the two.
 
 ### 5.4 Messages that never appear
 
@@ -347,11 +347,11 @@ We built llama.cpp for the phone and measured how fast SmolLM2-135M-Instruct rea
 |---|---|---|
 | Word pieces per second, reading 256 | about 1,420 | about 330 |
 | Time for 256 word pieces | about 0.18 s | about 0.77 s |
-| Peak memory | 207 MB | not measured |
+| Peak memory | 212 MB | not measured |
 
 </div>
 
-The 4-bit file is smaller but four times slower on this phone. The 8-bit model would add about 0.18 seconds to a long message, within our 0.3 second limit, but 207 MB of memory, just over our 200 MB limit, on top of the 345 to 403 MB the app already uses while transcribing.
+The 4-bit file is smaller but four times slower on this phone. The 8-bit model would add about 0.18 seconds to a long message, within our 0.3 second limit, but 212 MB of memory, over our 200 MB limit, on top of the 362 to 422 MB the app already uses while transcribing.
 
 ### 8.6 Verdict
 
