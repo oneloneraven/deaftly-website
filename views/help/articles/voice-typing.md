@@ -1,99 +1,121 @@
 ---
 title: "Developing Deaftly: the research and development behind Transcribe"
-description: "How Deaftly's on-device transcription engine was built. Testing speech-to-text engines, choosing a model, and marking words it may have misheard."
+description: "How Deaftly's on-device transcription was built and tested: choosing a speech engine and model, marking words it may have misheard, and whether a very small language model can correct it."
 author: "Nix Crabtree, Founder"
 ---
 
-# Transcribe in Deaftly 
+# On-device speech transcription for deaf and hearing conversation: development and evaluation of Deaftly's Transcribe
 
-Deaftly didn't originally include a speech to text (STT) transcription feature. Live Transcribe from Google is the de facto standard on Android devices and, frustrating as it can be sometimes, it is statistically very accurate. The most accurate in its class. At least, that was our assumption. 
- 
-Deaftly's **side by side** chat was the primary communication feature: two people use the same device to have a conversation by taking turns to type. While this is great at what it does - and relatively unique I think - G (my deaf collaborator) immediately asked if I could build transcription into the app. I was surprised because I was trying to build something new, rather than re-invent the wheel but they explained that, in their experience, hearing people are *much* more conversational if they can just *talk*. So if a hearing person could just speak and have their words appear in the chat on their side, and G could reply in turn by typing on their side, a real conversation flow could happen without having to switch constantly between Live Transcribe and a notes app.
+## Abstract
 
-This is the story of the five rounds of research, three open-source engines, ten speech models, 145,000 words of test speech, some interesting bugs (mostly not ours) and one abandoned idea that went into Deaftly's Transcribe feature, and what we learned along the way.
+Deaftly is an Android app that helps deaf people communicate quickly with hearing people through text. Its Transcribe feature turns a hearing person's speech into text on the phone, with no audio leaving the device. This paper describes how the speech engine and model were chosen, how the app marks words it may have misheard, and a re-evaluation of the shipped system on a phone with two corpora: 819 clips of read British, Irish and Indian English speech with added café, street and station noise, and 9,228 segments of conversational speech in 24 accents of English from video calls. It then reports a structured experiment on whether a language model of 150 MB or less, given the right prompt, context and parameters, can correct the transcription. On the read speech, the shipped system's word error rate is 4.4% (95% interval 3.4% to 5.5%). On the held-out half of the conversational speech it is 25.1%; only 0.5% of those reference words are rare words or names. At the default level, marking catches 27% of misheard words in read speech and 29% in conversation, while marking 1.7% and 2.2% of correct words. Of five ways of using a small language model, only rescoring the engine's alternative hypotheses improved accuracy. SmolLM2-135M-Instruct reduced errors on everyday words by 2.5% on held-out conversation and by 18% on read speech, but turned about 1% of correct messages into wrong ones and needed 207 MB of memory, so it does not meet the bar we set before testing. Asking a model to choose between hypotheses, or to rewrite the message, made transcripts worse in every one of 40 configurations.
 
-## The rule we started with
+Earlier versions of this article reported several figures that could not be reproduced from the recorded data, or that overstated what the data showed. Section 9 lists each correction.
 
-I founded [One Lone Raven](https://oneloneraven.com) on the principles of ethical, privacy-first tech, so two things were decided before we wrote a single line of code:
+## 1. Introduction
 
-**Speech is turned into text on the phone.**
-Our privacy-first principle means that we don't transfer or store private data (like a recording of someone else's voice and what they say to you) off of your device unless a) there is a good reason, and b) we have clear, informed consent from you. 
+Deaftly's first communication feature was **side by side** chat: two people share one phone and take turns to type. G, a deaf collaborator on the project, asked for transcription as well. In their experience, hearing people are far more conversational when they can just speak. If a hearing person's speech appears as text on their side of the chat, and the deaf person replies by typing on theirs, a conversation can flow without switching between a transcription app and a notes app.
 
-**We check who we buy from.** 
-Our ethical tech principle means that we screen every single provider, supplier, and publisher of the tech we use and make the best decisions we can about the tech we use in and for our products. It's not always the answer we want right now but you can read more about this on our [Ethics statement](/ethics/).
+Two constraints were set before any code was written:
 
-That second rule immediately discounted the easy answer. Android has a speech recogniser built in, and on most phones it's Google's. The first issue is that Google is a target of the [BDS Movement](https://bdsmovement.net/no-tech-oppression-apartheid-or-genocide). The second is that we would be passing audio through Google's own process, which is black-box to us (we can't see what it does) and it has its own network access to send data off your device.
+- **Speech is turned into text on the phone.** Deaftly does not transfer or store private data, such as a recording of someone's voice, off the device without a good reason and clear, informed consent.
+- **Every supplier is screened.** One Lone Raven screens the providers and publishers of the technology it uses, as described in our [ethics statement](/ethics/).
 
-However, it is the benchmark to beat, so we included it in our testing as the baseline to compare our work against. If ours turned out to be bad in comparison, we would have to accept a compromise in order to give our users what they need. I don't think either G or I expected that we'd actually beat it.  
+The second constraint ruled out Android's built-in recogniser, which on most phones is Google's. Google is a target of the [BDS movement](https://bdsmovement.net/no-tech-oppression-apartheid-or-genocide), and the recogniser is a closed process with its own network access. It was still measured, as the reference to beat.
 
-## Round one: three engines and a noisy café
+This paper covers three questions:
 
-Speech-to-text is built on two things: an engine (the framework that listens and writes), and a model (a dataset of which sounds make what words). 
+1. Which open speech engine and model, small enough to ship inside an app, is accurate and fast enough on a phone? (Sections 4 and 5)
+2. Can the app tell the reader which words it may have misheard, and offer likely alternatives? (Sections 6 and 7)
+3. Can a very small language model, 150 MB or less, correct the transcription? (Section 8)
 
-The first question was the engine: is there an open-source speech engine, small enough to put inside an app you download to your device, that could be good enough for what we need?
+## 2. The system as shipped
 
-### How we tested
+Transcribe uses sherpa-ncnn, an open-source streaming speech recognition engine from the k2-fsa project, running on Tencent's ncnn neural network library, which the app already uses for reading text with the camera. The model is a streaming Zipformer transducer trained by k2-fsa on LibriSpeech and GigaSpeech. Its files total 141,314,929 bytes.
 
-'Read' speech, like audio books or podcasts, is easy to transcribe. It's typically rehearsed, read by a professional, with clean audio signals. Real life isn't. So we built a test that simulated real conditions.
+Audio from the microphone is fed to the engine in chunks of 100 ms. The engine runs the model once and passes its output to two decoders:
 
-**Voices** 
-We took a freely available collection of read speech called the [Voice Cloning Toolkit (VCTK)](https://hdl.handle.net/10283/2950), which is published by the Centre For Speech Technology Research at the University of Edinburgh. It comprises sound recordings of 109 native English speakers with different accents, each reading around 400 sentences. From this set we selected the following:
+- **Greedy search** takes the single most likely word piece at each step. It writes the text the reader sees and decides when a message ends.
+- **Modified beam search** keeps 4 hypotheses with their scores. It runs alongside and is used only to find words that may be wrong and to suggest alternatives. It never changes the text.
 
-- Speakers with English, Scottish, Irish, Northern Irish, Indian and Welsh accents*
-- Up to 4 speakers per accent, 2 women and 2 men. VCTK only had 3 usable speakers with an Indian accent (1 woman and 2 men) and 1 with a Welsh accent (a woman).
-- 6 sentences from each speaker, picked at random
+A message ends after 2.0 seconds of silence following speech, after 2.4 seconds of silence with nothing decoded, or after 20 seconds of continuous speech. The engine uses 2 threads, and stores numbers in bfloat16 (Section 5.5 explains why). The model writes in capitals, so the app converts each message to sentence case, then converts American spellings to the spelling of the phone's English, using VarCon.
 
-That gave us 20 speakers and 120 recordings. Three sentences were picked twice for the same speaker, so 117 of the recordings are different: 24 each for English and Scottish accents, 23 for Northern Irish, 22 for Irish, 18 for Indian and 6 for Welsh.
+Each word of a message may be **marked** with a wavy underline. The reader chooses how much is marked:
 
-*we're based in London, so these accents were the focus for this research and development phase
+<div class="table-scroll" role="region" aria-label="Marking levels" tabindex="0">
 
-**Background Noise**
-We took a freely available database of 16-channel environmental noise recordings called [DEMAND](https://zenodo.org/records/1227121) (Diverse Environments Multichannel Acoustic Noise Database). From this we selected three recordings of background noise representing common real-world scenarios our transcription engine would need to process: café, street, and train station. 
+| Level | What is marked |
+|---|---|
+| Off | Nothing. |
+| Made-up words | Words that are not in the app's word list (SCOWL, up to level 60). |
+| Very similar sounds (default) | Also words where a beam hypothesis scoring within 1.0 (log-probability) of the best one has a different word in that position. |
+| Similar sounds | The same, within 2.0. |
 
-**The Benchmark Set**
-We took each of the 120 voice recordings, overlaid each of the 3 background noise recordings at 2 different signal-to-noise ratios (5dB and 10dB), plus a clean recording. This gave us a benchmark set of 840 clips.
+</div>
 
-Running all 840 on an emulator or a phone is slow, so for most comparisons we used the 240 that matter most: the clean recordings, and the café recordings at 5dB, which is the hardest test. For assessing the potential for an engine and model, this was sufficient. Google's recogniser got all 840 on the emulator, and the open engines got all 840 on a desktop computer. Each round below says which clips it used. For each one we counted the word error rate: the share of words it got wrong (lower is better).
+Tapping a marked word shows up to three alternatives: the beam's own alternatives first, then words that sound alike (Double Metaphone) or are within two letters of it, from the word list up to level 70, ordered by how well they sound alike and then by how common they are.
 
-**The Engines and Models**
+Two safeguards were added after the problem described in Section 5.5. If the model's internal state ever contains a value that is not a finite number, the recogniser restarts with a fresh state. And a message is never shown or sent if one word in it contains a 1 to 4 character unit repeated 8 or more times.
 
-- **sherpa-ncnn**, from the k2-fsa project, with two models trained on LibriSpeech, a collection of audiobooks: a small 20-million-parameter model and a full-size one.
-- **Vosk**, from Alpha Cephei, with its small and large English models.
-- **Android's built-in recogniser**, Google's, in its UK and US English versions, for reference only.
+## 3. Method
 
-### What we found
+### 3.1 Corpora
 
-The table shows the clean clips and the café clips at 5 dB, run on an Android emulator. Café noise at 5 dB is the hardest condition we tested. We also ran every condition for the open engines on a desktop computer.
+**Read speech with noise (VCTK and DEMAND).** We chose 20 speakers from the Voice Cloning Toolkit (VCTK) corpus of the University of Edinburgh's Centre for Speech Technology Research, with English, Scottish, Irish, Northern Irish, Indian and Welsh accents: up to 4 per accent, 2 women and 2 men where the corpus allowed. VCTK has only 3 usable Indian-accented speakers (1 woman, 2 men) and 1 Welsh-accented speaker (a woman). Six sentences were drawn at random from each speaker. Three sentences were drawn twice for the same speaker, leaving 117 distinct recordings: 24 each for English and Scottish accents, 23 Northern Irish, 22 Irish, 18 Indian and 6 Welsh.
+
+Each recording was used clean, and mixed with each of three recordings of background noise from DEMAND (the Diverse Environments Multichannel Acoustic Noise Database: café, street and train station) at signal-to-noise ratios of 10 dB and 5 dB. That gives 819 distinct clips, 47.5 minutes of audio. Earlier rounds used a set of 840 that counted the three repeated sentences twice.
+
+**Conversational speech (EdAcc).** The Edinburgh International Accents of English Corpus (EdAcc, CC BY-SA 4.0) contains video-call conversations between friends. We used its test split: 9,228 segments, 16.4 hours, from 60 speakers in 30 conversations, with 24 accent labels covering first- and second-language English. Before running any experiment, we divided the 30 conversations into a development half and a held-out test half, balanced by accent family, with a fixed random seed: 15 conversations and 4,720 segments for development, 15 conversations and 4,508 segments for test. Every choice of method, prompt or parameter in Section 8 was made on development data only. The test half was used once, for the final result of each method.
+
+### 3.2 Running the shipped app on a phone
+
+All transcripts in Sections 5 to 8 come from the app's own code running on a OnePlus 13 (Snapdragon 8 Elite). An instrumented test feeds each clip through the same recogniser, spelling conversion and marking code the app uses, in 100 ms chunks followed by 3 seconds of silence, with a fresh recogniser for each clip. For every message it records the text shown, every beam hypothesis with its score, the marks and suggestions at each level, and timings and memory. The phone was charging with the screen on, and its battery temperature was logged. The language model experiments in Section 8 then worked on those phone transcripts on a laptop; their speed and memory were measured separately on the same phone (Section 8.5).
+
+### 3.3 Scoring
+
+Reference and transcript are normalised the same way before scoring: lower case, punctuation and corpus annotation tags removed, filler words removed, contractions expanded, and spellings mapped to British forms. **Word error rate (WER)** is the number of substituted, deleted and inserted words divided by the number of reference words.
+
+Not every error matters equally. Our readers are deaf people having everyday conversations, and no speech model can be expected to spell an unfamiliar surname. So each reference word is put into one of three classes using SCOWL's frequency levels: **everyday** (level 50 or below), **rare** (levels 55 to 95, or listed only as a proper name), and **unlisted**. The primary measure for Section 8 is **everyday WER**: errors on everyday reference words, plus all inserted words, divided by the number of everyday reference words. A correction method that only learns to spell rare names cannot improve it; one that breaks common words is penalised by it.
+
+### 3.4 Statistics
+
+Clips from the same speaker or conversation are not independent, so every interval is a 95% cluster bootstrap: 10,000 resamples of whole speakers (VCTK) or whole conversations (EdAcc), with a fixed seed. Paired comparisons also report how many clips got better and worse, with an exact two-sided sign test. Where several methods are compared on the test set, p-values are adjusted with the Holm method.
+
+For a correction method we also report the **harm rate**, the share of messages that were exactly right before and are wrong after, and the **fix rate**, the share that were wrong before and exactly right after. A method that fixes two messages and breaks one is not acceptable to a reader who cannot check the audio.
+
+### 3.5 Decision rules
+
+These were written down before the experiments in Section 8 began. A correction method is worth building only if, on the held-out test data, it:
+
+- reduces everyday WER by at least 5% of its value, with the 95% interval of the difference entirely below zero;
+- harms at most 0.5% of messages;
+- adds at most 300 ms per message at the 95th percentile on the phone, uses a model file of 150 MB or less, and adds at most 200 MB of memory.
+
+## 4. Choosing an engine and model
+
+This section summarises three earlier rounds of measurement. Their figures are recomputed from the raw results recorded at the time, scored with the normaliser used then, which differs slightly from the one in Section 3.3.
+
+### 4.1 Round one: three engines
+
+The first round compared sherpa-ncnn with two models trained only on LibriSpeech audiobooks (one of 20 million parameters, the other full-size), Vosk from Alpha Cephei with its small and large English models, and Android's built-in recogniser for reference. It ran on an Android emulator, using the clean clips and the café clips at 5 dB from the 840-clip set: 120 each.
 
 <div class="table-scroll" role="region" aria-label="Word error rate in the first round" tabindex="0">
 
 | Engine | Clean speech | Café noise, 5 dB |
 |---|---|---|
 | Android built-in, UK English | 4.3% | 9.3% |
-| sherpa-ncnn full model | 6.9% | 11.9% |
-| sherpa-ncnn 20M model | 7.1% | 14.5% |
+| sherpa-ncnn, full LibriSpeech model | 6.9% | 11.9% |
+| sherpa-ncnn, 20M LibriSpeech model | 7.1% | 14.5% |
 | Vosk small | 6.8% | 19.2% |
 | Vosk large | 5.9% | not measured |
 
 </div>
 
-Google's recogniser was ahead in both. In café noise it got 9.3% of words wrong, against 11.9% for the best open engine. Straight out of the box, those numbers were already very close.
+Google's recogniser was ahead. In café noise it made 22% fewer errors than the best open engine. sherpa-ncnn was chosen as the engine because it was the most accurate open engine measured in café noise, and because it shares the ncnn library the app already ships. Neither LibriSpeech model was good enough, and both had been trained only on audiobooks read mostly by American speakers.
 
-But on the desktop, the open engines split in an interesting way. Vosk coped better with steady traffic noise. sherpa-ncnn coped much better with loud café babble: other people talking in the background. We expected café babble to be the most common noise at a counter, so that mattered more.
+### 4.2 Round two: a better model
 
-sherpa-ncnn had a practical advantage too: it runs on ncnn, a small neural network library from Tencent that Deaftly already used to read text with the camera. Adding the sherpa-ncnn engine would cost about 1 MB of code. Vosk would have added 10 MB.
-
-We had tried two models in sherpa-ncnn for this initial round of testing: one smaller (around 45MB) and one larger (around 150MB). Both had been trained only on audiobooks, read mostly by American speakers, which probably explained much of the gap to Google in noise. 
-
-Round 1 verdict: sherpa-ncnn was our engine, but not with these models.
-
-## Round two: a better model
-
-### Finding one
-
-The k2-fsa project trains models in a toolkit called icefall. One of them, from April 2023, was trained on LibriSpeech **and** GigaSpeech: about 10,000 hours of audiobooks, podcasts and YouTube. That's far more varied speech, with far more background noise, than audiobooks alone.
-
-We tested it on a real phone this time - the OnePlus 13, a flagship devce - with the same clean and café clips:
+k2-fsa publishes a model of the same size trained on LibriSpeech **and** GigaSpeech, about 10,000 hours of audiobooks, podcasts and YouTube according to its model card: far more varied speech, with far more background noise. We measured it on the phone with the same clips.
 
 <div class="table-scroll" role="region" aria-label="Word error rate on a phone in the second round" tabindex="0">
 
@@ -101,252 +123,279 @@ We tested it on a real phone this time - the OnePlus 13, a flagship devce - with
 |---|---|---|
 | **sherpa-ncnn, LibriSpeech and GigaSpeech model** | **4.2%** | **6.8%** |
 | Android built-in, UK English | 4.1% | 9.6% |
-| sherpa-ncnn 20M model | 7.1% | 14.1% |
+| sherpa-ncnn, 20M LibriSpeech model | 7.1% | 14.1% |
 | Vosk small | 6.8% | 19.3% |
 
 </div>
 
-That was a double-take moment! We'd done it. An open model, running entirely on the phone, matched Google in clean speech and made about 30% fewer errors in café noise. On the desktop it held up across every noise type at both levels, between 4.7% and 7.0% throughout.
+On the 117 distinct clean recordings, the new model and Google's recogniser made 38 and 36 errors in 934 words: a tie (difference +0.2 points, 95% interval −1.1 to +1.5). In café noise they made 64 and 89 errors, 28% fewer for the open model (difference −2.7 points, 95% interval −5.2 to −0.1). That interval only just excludes zero, and the clips it did better on (29) against those it did worse on (16) are not conclusive on their own (sign test p = 0.07). The fair summary is that the open model was as accurate as Google's on clean speech, and probably more accurate in café noise.
 
-It was fast enough, too. The model processes a second of speech in about a tenth of a second on that phone, and words start appearing about 1.1 seconds after someone starts speaking: the same as Google's.
+It processed a second of speech in about a tenth of a second on that phone, and the first words of a message appeared a median of 1.13 seconds after speech began.
 
-Along the way we found a bug in our own test harness. The Python version of the engine didn't fully clear its memory between clips, so the end of one clip leaked into the start of the next. Fixing it made the earlier desktop results for sherpa-ncnn look better than we'd first reported, so we corrected them.
+The model files total 141 MB, against an app that was then under 20 MB to download. We tried to shrink the model with ncnn's int8 quantisation. The smallest part, the joiner, converted and worked, but the converted encoder never loaded: sherpa-ncnn uses custom layer types that ncnn's model tools do not recognise. We kept no logs of these attempts, so this is reported as an observation only. We chose to ship the full model inside the app, rather than download it on first use, which would have needed a network permission and a server, or ship the smaller and much less accurate model. We regenerated the model files ourselves from k2-fsa's original checkpoint with icefall's published export script. The decoder and joiner came out byte-identical to the published files; the encoder differed in 9,081 bytes, and five test clips gave the same text.
 
-### Trying to make it smaller
+### 4.3 Round three: newer models
 
-The winning model was big: about 124 MB, vs our pre-transcription app size of 15MB. We wanted to try to shrink the model if we could and the usual way to do this is **int8 quantisation**: storing each number in 1 byte instead of 2. We built ncnn's tools from source and gave it a go.
-
-The smallest part of the model, the joiner, converted and worked. The main part, the encoder, never loaded. sherpa-ncnn uses some custom layer types that ncnn's model writer doesn't know about, so any rewrite of the file put the weights that followed them in the wrong place. Even rewriting the model with no quantisation at all produced nonsense. That could explain why k2-fsa never published an int8 version of its Zipformer models for ncnn.
-
-If it had been possible, a working conversion would have taken it down to about 84 MB, because most of its weights sit in layer types that ncnn doesn't quantise.
-
-### The trade-off
-
-That left a choice:
-
-1. **Put the model in the app.** The app grows from 15MB to 147 MB, but it needs no new permissions, no server, and the sound doesn't leave the device.
-2. **Download the model the first time someone uses voice typing.** A small app, but it would need permission to use the internet, and a server, which shifts the app's privacy-first story slightly.
-3. **Ship the small model.** The app still grows to 53 MB and we get half the accuracy in café noise over the bigger model.
-
-We chose the first. Following our privacy-first principle, we regenerated the model files ourselves from k2-fsa's original checkpoint with icefall's published export script, and checked them against the copy we'd tested: two of the three files were identical, and five test clips gave the same text.
-
-## Building it
-
-The speech engine is compiled from source into the same native library as the camera's text recognition, so ncnn is linked once. Every source archive is pinned by its checksum, so a changed download fails the build instead of slipping in.
-
-Before loading, the app checks that each model file exists and is the right size. That sounds fussy, but the native code can crash the whole app on a bad model file instead of reporting an error, so it's better to catch it first.
-
-The engine listens with **greedy search**, which takes the single most likely word at each step. A pause of 2 seconds ends a message and sends it. The model writes in capitals, so the app turns its output into sentence case.
-
-In Side by side, the hearing person taps the microphone on their turn and talks. Their words appear live, each pause sends a message, and they can tap a message to fix it. The next day came **Listen for me**, now called **Transcribe**: a screen for when someone just wants to talk to you. It shows them a message asking them to speak clearly, and turns everything they say into text for you to read along.
-
-## Round three: did we miss something newer?
-
-The model we shipped is from 2023. Speech recognition moves quickly, and the newer English streaming models we'd seen all ran on a sibling project, sherpa-onnx, which needs Microsoft's ONNX Runtime. Microsoft is a BDS boycott target, so we'd ruled them out without measuring. We went back to measure them properly, to know what we were missing.
+Newer English streaming models run on sherpa-onnx, which needs Microsoft's ONNX Runtime. Microsoft is a BDS target, so we had ruled them out without measuring. We measured them on a laptop to know what we were giving up.
 
 <div class="table-scroll" role="region" aria-label="Word error rate of newer models" tabindex="0">
 
-| Model | Clean speech | Café noise, 5 dB | Size |
-|---|---|---|---|
-| Shipped model on sherpa-ncnn | 4.1% | 6.8% | 141 MB |
-| The same model on sherpa-onnx, int8 | 4.1% | 6.9% | 190 MB |
-| A newer k2-fsa model trained on audiobooks only | 6.7% | 13.6% | 72 MB |
-| Kroko, from Banafo | 3.7% | 5.7% | 71 MB |
-| NVIDIA NeMo FastConformer, 480 ms | 2.0% | 6.6% | 137 MB |
-| NVIDIA Nemotron 0.6B | 2.1% | 3.9% | 662 MB |
+| Model | Clean | Café, 5 dB | All six noisy conditions | Size |
+|---|---|---|---|---|
+| Shipped model on sherpa-ncnn | 4.1% | 6.8% | 5.0% | 141 MB |
+| The same model on sherpa-onnx, int8 | 4.1% | 6.9% | 5.2% | 190 MB |
+| A newer k2-fsa model, audiobooks only, int8 | 6.7% | 13.6% | 10.5% | 72 MB |
+| Kroko, from Banafo | 3.7% | 5.7% | 4.4% | 71 MB |
+| NVIDIA NeMo FastConformer, 480 ms | 2.0% | 6.6% | 4.0% | 137 MB |
+| NVIDIA NeMo FastConformer, 80 ms | 3.1% | 9.4% | 5.9% | 137 MB |
+| NVIDIA Nemotron 0.6B | 2.1% | 3.9% | 2.8% | 662 MB |
 
 </div>
 
-This round measured accuracy on a laptop, not a phone. Nemotron was measured with a shorter silence at the end of each clip than the others.
+All rows used 2.0 seconds of silence after each clip, except Nemotron, which was measured only with 0.5 seconds.
 
-- **Switching the engine to sherpa-onnx gained nothing.** The same model scored the same, and its int8 version was bigger than our files, not smaller.
-- **Kroko was accurate and small, but slow to show words**, about 0.8 seconds later than ours, which you notice when you're reading along live. Its licence was also unsettled.
-- **NVIDIA's models were the most accurate.** But NVIDIA is listed by the American Friends Service Committee as a supplier to the Israeli military, citing Ministry of Defense purchases and NVIDIA chips in Elbit's drones. NVIDIA isn't on the BDS lists, but we didn't think the gain justified that. Its results may also be flattered: VCTK, our test audio, is in Nemotron's training data.
+- Moving the same model to sherpa-onnx gained nothing, and its int8 files were larger than ours.
+- Kroko was more accurate than the shipped model in every column and half the size, but showed the first words of a message a median of 1.90 seconds after speech began, against 1.13 seconds. Its licence was also unsettled.
+- Nemotron was the most accurate by a clear margin, but 662 MB. NeMo at 480 ms was ahead on clean speech (2.0% against 4.1%) and across all noise (4.0% against 5.0%), and level in café noise. NeMo at 80 ms was worse than the shipped model in noise. VCTK is part of Nemotron's training data, so its figures may be flattered.
+- NVIDIA is not on the BDS lists. The American Friends Service Committee lists it as a supplier to the Israeli military, and we decided the gain did not justify that.
 
-So nothing changed. It was still worth doing: we now know what we're choosing not to have, and by how much.
+No change was made.
 
-## The "bouque" problem
+## 5. The shipped system on a phone
 
-Then G and I started real-world testing in the app on our phones, and one word sparked a conversation that made me realise there was more we needed to do. Voice typing had transcribed "book" as "**bouque**".
+### 5.1 Accuracy
 
-Speech models build words from small pieces of sound. When the model hears a word it doesn't know well, it can join pieces into something that isn't a word at all. A hearing reader can sound "bouque" out and phoentically it's obvious. G pointed out that a deaf reader often can't and that a familiar wrong word, like "boat", is actually easier for them to work out from context. An invented word is a dead end. And nothing on screen told the reader which words might be transcribed incorrectly.
+On the 819 read-speech clips, every reference word falls in the everyday class, so everyday WER and WER are the same.
 
-So the question we needed to asnwer was: can the app tell which words it might have got wrong, and offer alternatives?
+<div class="table-scroll" role="region" aria-label="Word error rate of the shipped system on read speech" tabindex="0">
 
-### Testing it
+| Condition | Word error rate (95% interval) |
+|---|---|
+| Clean | 3.6% (2.6% to 4.7%) |
+| Café, 10 dB | 4.1% (2.8% to 5.5%) |
+| Café, 5 dB | 6.0% (4.5% to 7.6%) |
+| Station, 10 dB | 4.1% (2.8% to 5.4%) |
+| Station, 5 dB | 4.6% (3.3% to 6.0%) |
+| Street, 10 dB | 4.9% (3.3% to 6.9%) |
+| Street, 5 dB | 3.7% (2.6% to 4.9%) |
+| **All 819 clips** | **4.4% (3.4% to 5.5%)** |
 
-We used two sets of speech:
+</div>
 
-- **Our own:** 12 sentences read into Side by side on the phone, deliberately full of tricky words, names and places. They produced 15 messages with 8 misheard words or phrases.
-- **The corpus:** the 819 different clips in our benchmark set, clean and noisy, run on the phone.
+Each condition has 117 clips and 934 words, so differences of a point or two between conditions are within the intervals. One in four clips (24.9%) had at least one error.
 
-### Idea one: ask the engine what else it heard
+Conversation is much harder. On the 4,508 held-out EdAcc segments (81,852 reference words), the WER is 25.1% (95% interval 19.9% to 30.1%) and the everyday WER is 24.7%. Only 426 reference words (0.5%) are rare and 294 (0.4%) unlisted, so names and unusual words are a very small part of the error. The errors are mostly common words in fast, overlapping, informal speech. By accent family, over all segments measured from both halves, the everyday WER ranges from 16.7% for South Asian speakers to 31.5% for African speakers, but with 2 to 17 conversations per family the intervals overlap widely and these figures should not be read as a ranking.
 
-Greedy search only keeps its best guess. Another option, **Beam search**, keeps several guesses, called hypotheses, as it goes, each with a score. We switched it on with 4 paths and looked at the runners-up.
+The figures in earlier versions of this article (4.9% on these clips) and in our earlier tests (5.4%) were scored with a simpler normaliser that did not map American spellings to British or expand contractions. Scored the same way, the transcripts from before and after the change described in Section 5.5 have the same error rate (4.45% and 4.44%), and 798 of the 819 are identical.
 
-They were disappointing as suggestions. The second guess held the right word for only 2 of our 8 errors: "council" for "counsel", and "can i book" for "kind of book". Most runners-up were near-copies of the best guess, differing only in a trailing word. And the engine can't suggest a word it never learned, so names and places like "Okonkwo" and "Loughborough" never appeared.
+### 5.2 Greedy or beam search for the text?
 
-But **disagreement** turned out to be a useful signal. When a runner-up with a score close to the best one has a different word in some position, that word is worth checking. How close is close?
+The app shows greedy search's text. On the read speech, beam search's own first choice would be worse: 5.3% against 4.4%, with 71 clips worse and 13 better (sign test p < 0.001). On the held-out conversation the two are level: 25.0% against 24.7% everyday WER, interval of the difference −0.0 to +0.8 points. Greedy search stays. (sherpa-ncnn orders hypotheses by score per word piece, so its first choice is not always the hypothesis with the highest total score, which Section 8.4 uses.)
 
-<div class="table-scroll" role="region" aria-label="Marking words where the engine's guesses disagree" tabindex="0">
+### 5.3 Speed and memory
 
-| How close a runner-up must be | Errors marked | Correct words marked |
+On the read speech, the engine processed a second of audio in 0.116 seconds on average (95th percentile 0.132), and the slowest 100 ms chunk took 57 ms. A message appeared a median of 2.27 seconds after the audio ended, which is the 2.0 second pause rule plus processing. The app's memory (proportional set size) peaked at 345 MB, and loading the model took a median of 0.78 seconds.
+
+The conversational run was slower: 0.149 seconds per second of audio on average (95th percentile 0.184), slowest chunk 90 ms, memory 403 MB and model load 1.5 seconds. That run lasted nearly five hours with the phone charging, so some of the difference may be heat; we did not separate the two.
+
+### 5.4 Messages that never appear
+
+In 952 of the 4,508 conversational segments, no message appeared. Most were very short: a median of 0.28 seconds of audio, and 659 of them had no words or one word in the reference. They hold 2.9% of the reference words. Our test starts a fresh recogniser for every segment, and a fresh recogniser is known to miss the start of speech (Section 5.5), whereas the app keeps one recogniser running for the whole conversation. So this figure probably overstates what happens in use, but we have not measured by how much.
+
+### 5.5 A long-running failure, and its fix
+
+Early in real use, a screen filled with "dedededede", about 550 characters, after voice typing was left on while nobody was speaking. It never happened on a laptop. On the phone we reproduced it by feeding all 819 read-speech clips, one after another, through a single recogniser, like one long conversation: 47.5 minutes of speech with 3 seconds of silence after each clip. It failed 991 seconds in, during café noise, and every one of the remaining 667 clips then produced only "dededede".
+
+The model carries a memory, its encoder state, from each chunk to the next, and the app keeps one recogniser for as long as voice typing is on. On phones, ncnn stores numbers in 16-bit half precision by default, which cannot hold a value above 65,504. One value in that state grew past it, became infinite and then not a number, and everything that depended on it was garbage from then on. ncnn uses 32-bit numbers on a laptop, which is why it never appeared there.
+
+<div class="table-scroll" role="region" aria-label="Fixes for the long-running failure" tabindex="0">
+
+| Option | Fails? | Cost on the phone |
 |---|---|---|
-| Very close (0.5) | 10% | 0.7% |
-| Close (1) | 21% | 1.2% |
-| Fairly close (2) | 39% | 2.8% |
-| Anywhere (no limit) | 61% | 9.5% |
+| Half precision, as shipped then | Yes, at 991 seconds, permanently | |
+| Half-precision storage, 32-bit arithmetic | Yes, at the same point | |
+| 32-bit throughout | No | 126 s against 83 s for 785 s of audio, about 1.5 times as long |
+| Fresh state after every message | No | Drops the first words of the next message ("I am a lucky man" became "A lucky man") |
+| bfloat16 storage | No | 55 s against 51 s for 394 s of audio, about 8% longer |
 
 </div>
 
-The closeness is a difference in log-probability: how much less likely the engine thought the runner-up was. Loosening the limit catches more errors but marks more correct words, and every needless mark teaches a reader to ignore marks.
+The second row showed that the problem is in how numbers are stored, not how they are added. bfloat16 is a 16-bit format with the same range as 32-bit numbers, so the state cannot overflow. We chose it. As safety nets, the recogniser now starts afresh if its state ever stops being finite, and a message with a short unit repeated 8 or more times inside a word is never shown or sent. A device test now feeds all 819 clips through one recogniser and fails if messages stop coming.
 
-### Idea two: let a language model fix it
+### 5.6 An older phone
 
-The obvious answer seemed to be passing the sentence to a small on-device large language model (LLM) and asking it to infer the alternatives from that context. We tried four of the smaller models, given the best guess and the runners-up for our 15 messages:
+On a Pixel 6a, an upper mid-range phone from 2022, the engine processed a second of audio in 0.178 seconds with greedy search alone and 0.185 seconds with beam search alongside it, against 0.100 and 0.121 on the OnePlus 13: about 1.5 to 1.8 times as long, and still more than five times faster than speech. That was measured before the bfloat16 change. Cheaper phones are unmeasured.
 
-<div class="table-scroll" role="region" aria-label="Small language models as a second pass" tabindex="0">
+## 6. Marking words that may be wrong
 
-| Model | Size | Word errors after (14 before) | Errors fixed |
+### 6.1 Why
+
+During real use, voice typing turned "book" into "bouque". A hearing reader can sound that out. G pointed out that a deaf reader often cannot, and that a familiar wrong word, like "boat", is easier to work out from context than an invented one. Nothing on screen told the reader which words to doubt.
+
+### 6.2 How marking was designed
+
+**Disagreement between hypotheses.** Beam search keeps several hypotheses with scores. If one scoring close to the best has a different word in some position, that word is worth checking. The closeness threshold, a difference in log-probability, trades errors caught against correct words marked.
+
+**Words that are not words.** A word the engine invents is not in a dictionary, so the app checks each word against SCOWL, a long-standing open English word list by Kevin Atkinson that also grades how common each word is.
+
+**Two decoders.** With beam search writing the text, the engine often failed to end a message: in 40 of the 819 read-speech clips no message appeared even after 3 seconds of silence, against 1 with greedy search, and many messages gained a word nobody said. We traced this to how sherpa-ncnn's beam search merges hypotheses and ranks them in silence. Rather than patch the engine, the app runs the model once and feeds its output to both decoders: greedy search writes the text and ends messages, and beam search only supplies alternatives. On the 819 clips every message was identical to greedy search alone, and processing a second of audio went from 0.100 to 0.121 seconds.
+
+**Spelling.** The model writes American spellings, so the app converts them using VarCon, a companion list to SCOWL. Only spelling changes, never vocabulary, and a word changes only if every entry for it agrees, so pairs that depend on meaning, like check and cheque, are left as heard.
+
+### 6.3 How well marking works
+
+<div class="table-scroll" role="region" aria-label="Marking performance" tabindex="0">
+
+| Level | Read speech: errors marked | Read speech: correct words marked | Conversation: errors marked | Conversation: correct words marked | Conversation: marks that are errors |
+|---|---|---|---|---|---|
+| Made-up words | 8.2% | 0.0% | 7.8% | 0.2% | 85% |
+| Very similar sounds (default) | 26.7% | 1.7% | 28.5% | 2.2% | 72% |
+| Similar sounds | 39.5% | 3.4% | 31.4% | 2.7% | 69% |
+
+</div>
+
+Read speech is the 819 clips; conversation is the 4,508 held-out segments. "Errors marked" is the share of wrong words in the transcript that carry a mark.
+
+On read speech few words are wrong, so most marks fall on correct words (37% of marks at the default level are on errors). In conversation, where a quarter of words are wrong, about 7 in 10 marks are on real errors. Unknown-word marking is the most precise and catches the fewest errors: most errors are real words in the wrong place.
+
+Marking runs once a message ends. It took a median of 3.6 ms per message in conversation, but 1.2 seconds at the 95th percentile and 3.9 seconds at worst, on long messages. That delay is long enough to notice and is not yet fixed.
+
+The word list also caused avoidable marks. It omits SCOWL's abbreviations, so "TV", "UK", "maths" and "covid" are marked as unknown. Proper nouns are shown in lower case ("london"), and contraction variants such as "I had" against "I'd" count as disagreement.
+
+### 6.4 An idea we dropped
+
+Marking cannot see a real word that replaced a phrase, such as "I need to book a table" heard as "Anita book a table". We tested an idea to find rare words that sound like a sequence of two or three common words, using the CMU Pronouncing Dictionary, and to rank the candidate phrases with a word-sequence language model published with LibriSpeech.
+
+Finding the phrases worked: for "anita" it found "I need a" and "I need to". But the phrase error is rare. On the EdAcc transcripts there were 1,931 errors on rare words, of which 49 were a phrase heard as one word, and between 20 and 23 remain once contractions and compound words are set aside, depending on how those are counted: about 1 in every 6,500 to 7,500 reference words. The most generous setting offered the right phrase 17 times while marking 2,146 correct words. We dropped it.
+
+## 7. Suggestions for marked words
+
+Tapping a marked word shows up to three alternatives. On read speech, the first suggestion was the right word for 27 of the 50 marked words that were substituted for a single other word, and when it was not first, it was not offered at all. In conversation the right word was first for 13.7% of such marked words and in the top three for 15.7%. The app's full candidate list, up to 20 words deep, contains the right word for only 18% of them (on development data), so better ordering could gain at most about 2 points; Section 8 tests that.
+
+## 8. Can a very small language model correct the transcription?
+
+A language model predicts how likely a sequence of words is. A transcript that reads oddly to a language model may be wrong, and of several hypotheses, the one it finds most likely may be right. Earlier, informal tests of four models from 386 MB to 1.8 GB had found that they mostly made things worse, but those tests had flaws: no stop sequence, no worked examples, no context, a single prompt, and 15 messages. This section reports a structured re-test, limited to models of 150 MB or less, which could ship inside the app.
+
+### 8.1 Models
+
+<div class="table-scroll" role="region" aria-label="Language models tested" tabindex="0">
+
+| Model | Parameters | File | Used for |
 |---|---|---|---|
-| Qwen3 0.6B | 639 MB | 14 | 0 |
-| Qwen3 1.7B | 1.8 GB | 19 | 1 |
-| SmolLM2 360M | 386 MB | 271 | 0 |
-| SmolLM2 1.7B | 1.06 GB | 15 | 1 |
+| SmolLM2-135M, 8-bit | 135 M | 145 MB | Scoring |
+| SmolLM2-135M-Instruct, 8-bit | 135 M | 145 MB | Scoring and prompting |
+| SmolLM2-135M-Instruct, 4-bit | 135 M | 105 MB | Scoring and prompting |
+| SmolLM-135M-Instruct, 8-bit | 135 M | 145 MB | Scoring and prompting |
+| Pythia-160M (deduplicated), 6-bit | 162 M | 135 MB | Scoring |
+| Pythia-70M (deduplicated), 8-bit | 70 M | 77 MB | Scoring |
+| Minueza-32M-Base, 16-bit | 33 M | 66 MB | Scoring |
+| Minueza-32M-Chat, 16-bit | 33 M | 66 MB | Scoring and prompting |
+| Monad, 8-bit | 57 M | 61 MB | Scoring |
 
 </div>
 
-Two of them fixed the same single error: "counsel tax" to "council tax". Three made things worse. The smallest repeated our instructions back, which counted as 271 word errors. 
+As a reference without any neural network, we also used a pruned three-word (trigram) language model published with LibriSpeech. All neural models ran with llama.cpp. We checked that our scoring code reproduces each model's own probabilities to within 0.00002 per word piece.
 
-This was surprising and disappointing in equal measures. I really thought this would be the easiest fix using a tiny LLM but then it occured to me that Word was putting squiggles under my words back in 2007 and it was doing it long before LLMs became fashionable. Mybe there's a more straightforward solution?
+### 8.2 Five approaches
 
+- **A, rescoring.** Each of the engine's hypotheses gets a combined score: the engine's own score, plus λ times the language model's log-probability for the whole message, plus β per word. The highest wins. Optionally, the language model sees the previous message (its last 60 words) as context. No text is generated, so the model cannot invent anything.
+- **B, reordering suggestions.** For a marked word, each candidate from the app's own list is put into the sentence and the language model scores the result.
+- **C, choosing.** An instruction-tuned model is shown the message and its distinct alternatives as numbered options, and a grammar allows it to answer only with an option number.
+- **D, rewriting.** An instruction-tuned model is asked to write the corrected message, with 0, 3 or 8 worked examples from development data, with and without context. Optionally, a guard keeps the original if the rewrite changes more than 1, 2 or 3 words.
+- **E, marking by surprise.** A word is marked when the language model finds it very unlikely, alone or added to the default marking.
 
-### Idea three: check the dictionary
+All tuning used EdAcc development data: 1,000 segments for A, B and E, and 400 of those for C and D. An approach went to the held-out test data only if it improved on development data.
 
-The invented words have one thing in common: they aren't words. So we checked each one against a word list from SCOWL, a long-standing open English word list by Kevin Atkinson that also says how common each word is.
+### 8.3 Results on development data
 
-On our own speech, it marked all 5 invented spellings ("ghany", "luffborough", "ockon kwo", etc) and one correct word, the place name "Peckham". On the corpus it marked 10% of errors and **no correct words at all**. Most errors on clear read speech are real words, so it can't see those. But for the problem that started all this, it was nearly perfect.
+**C and D made things worse in every configuration.** Across the four instruction-tuned models, ten prompt variants and the guards, none reduced everyday WER. SmolLM-135M and Minueza nearly always chose option 1, which is the shown text, so changed almost nothing. SmolLM2-135M-Instruct chose differently and was worse: everyday WER rose by 3% to 7%, and 3% to 6.5% of correct messages were made wrong. Rewriting without a guard multiplied the error rate by two to three and a half for SmolLM2 and by four to six for the others: the models copied the worked examples, repeated phrases, and added or dropped words. With a guard of one word, rewriting changed so little that it did almost nothing, and where it changed anything it made more messages worse than better.
 
-It also found 16 "errors" that were really US English spellings: the model wrote "color" and "recognize". Those shouldn't be marked. They should be converted for our UK English testing ground.
+**E did not beat existing marking.** At every threshold, surprise alone or added to the default level was dominated by the existing "similar sounds" level, which marks 32% of errors with 69% of its marks on errors.
 
-### Idea four: suggest words that sound alike
+**B had almost nothing to work with.** The right word was anywhere in the app's 20 candidates for only 18% of marked words, against 16% already in the top three. No model's ordering improved on the app's own.
 
-For a marked word, we look for real words that sound like it, using Double Metaphone, a well-known algorithm that turns a word into a code for how it sounds, and words within two letters of it. Then we rank them by how well they match in sound, then by how common they are.
+**A improved accuracy.** With context, the best settings for SmolLM2-135M and SmolLM2-135M-Instruct were λ = 0.5 and β = 0, reducing everyday WER on the 1,000 development segments from 26.2% to 25.1%. Those two went to the test data, with the trigram model as a reference. We also tried a confidence gate that keeps the shown text unless a hypothesis beats it by a margin; it reduced the gain to under 1%, because the shown text was one of the beam's hypotheses for only 594 of 969 messages.
 
-Ranking by sound made a big difference:
+### 8.4 Held-out results for rescoring
 
-<div class="table-scroll" role="region" aria-label="Suggestions for misheard words" tabindex="0">
+<div class="table-scroll" role="region" aria-label="Rescoring on held-out data" tabindex="0">
 
-| Heard | Meant | Ranked by spelling | Ranked by sound, then commonness |
-|---|---|---|---|
-| bouque | book | bougie, pique, boche | **book**, bug, back |
-| gimmo | game | gimme, gamma, gumma | **game**, come, came |
-| cott | cut | cot, coth, coat | **cut**, code, cat |
-| petul | petrol | petal, betel, pedal | bottle, badly, pedal |
+| | Conversation, held out: everyday WER | Change (95% interval) | Messages harmed | Read speech: WER | Change (95% interval) | Messages harmed |
+|---|---|---|---|---|---|---|
+| As shipped | 24.7% | | | 4.4% | | |
+| Highest engine score, no language model | 24.6% | −0.2% (−1.3% to +1.3%) | 2.3% | 5.0% | +12% (+1% to +25%) | 6.0% |
+| Trigram, λ = 0.3 | 24.3% | −1.7% (−2.5% to −0.9%) | 1.0% | 4.4% | −1% (−11% to +9%) | 2.2% |
+| SmolLM2-135M, λ = 0.5 | 24.1% | −2.3% (−3.1% to −1.4%) | 1.1% | 3.8% | −15% (−26% to −5%) | 1.1% |
+| SmolLM2-135M-Instruct, λ = 0.5 | 24.1% | −2.5% (−3.2% to −1.5%) | 1.1% | 3.7% | −18% (−29% to −7%) | 0.9% |
 
 </div>
 
-"Petrol" shows the limit. Some words are too garbled to recover from sound alone, and "azeal" for "will deal" is beyond anything this can do.
+Changes are relative to the shipped text, with conversation-clustered (EdAcc) or speaker-clustered (VCTK) intervals. The held-out conversation has 4,508 segments and the read speech 819 clips.
 
-### What we decided
+- **The language model does the work, not the beam.** On held-out conversation, taking the hypothesis with the highest engine score, without a language model, changes nothing, and on read speech it is worse. Adding SmolLM2 improves on it by 0.5 points in conversation (631 segments better, 228 worse) and 1.3 points on read speech.
+- **SmolLM2 beats the trigram reference**, by 0.15 to 0.18 points in conversation and 0.6 to 0.7 points on read speech, all with intervals excluding zero.
+- **The gains are real but small in conversation.** Against the shipped text, SmolLM2-135M-Instruct made 790 segments better and 548 worse (Holm-adjusted p < 0.001).
+- **It breaks correct messages.** About 1 in 100 messages that were exactly right became wrong, against our limit of 1 in 200.
 
-Mark a word when it isn't in the word list, or when the engine's close runners-up disagree with it. Underline it, and let the reader tap it to see what else it might be: the engine's own runner-up first, then words that sound alike, most common first. Choosing one replaces the word and shows it was corrected.
+### 8.5 Speed and memory on the phone
 
-Together, the word list and disagreement marked 7 of the 8 errors in our own speech.
+We built llama.cpp for the phone and measured how fast SmolLM2-135M-Instruct reads text, which is all rescoring needs. Rescoring a message means reading the context and each distinct hypothesis: a median of 57 word pieces, and 240 at the 95th percentile.
 
-And because how much marking helps depends on the person, the reader chooses how much gets marked.
+<div class="table-scroll" role="region" aria-label="Language model speed on the phone" tabindex="0">
 
-## Two bugs in the engine
-
-There was a problem. With beam search on, the engine often failed to finish a message. In 40 of the 819 clips, 5%, no message was sent even after 3 seconds of silence. With greedy search it was 1. Many other messages gained a word nobody said, like "and" or "i". Once, in café noise, a message never ended and turned into "dededede" for hundreds of characters. That one, we found out later, most likely had nothing to do with beam search.
-
-We traced it to two bugs in sherpa-ncnn's beam search:
-
-- **It loses track of silence.** When two guesses turn out to be the same words, the engine merges them, but keeps whichever arrived first. That throws away the count of how long it has been silent, which is what decides when a message ends. So in silence, the count kept resetting.
-- **It prefers invented words in silence.** It ranks guesses by score per word piece, so a guess containing an invented "and" can overtake the empty one. Five seconds of pure silence produced the message "and".
-
-We tried working around them one at a time, and still lost between 5 and 35 messages. So we stopped fighting it. The app now runs the speech through the model once and feeds the result to **two** decoders. Greedy search writes the text and decides when a message ends, exactly as before. Beam search runs alongside it and only supplies the runners-up.
-
-On the 819 clips, every message came out identical to greedy search alone. The cost was about a fifth more processing: a second of speech now takes 0.12 seconds instead of 0.10.
-
-## Speaking your English
-
-Since the model wrote American spellings, and Deaftly follows the English of your phone, we added spelling conversion using VarCon, a companion to SCOWL that lists spelling variants. American, British, Canadian and Australian English each get their own word list and spellings. Irish, New Zealand and South African English use British spelling, because neither list has them.
-
-Only spelling changes, never vocabulary: "elevator" stays "elevator". And a word only changes when every entry for it agrees, so pairs that depend on meaning, like check and cheque or program and programme, are left as heard. In British English that leaves 4,558 conversions. The lists add 2.75 MB to the app.
-
-## Marking, as built
-
-Words Deaftly may have misheard get a wavy underline in the accent colour. Tap one and a small menu headed "Might be" shows up to three alternatives, and Keep, which clears the underline. A word you've corrected gets a dashed underline instead, and tapping it offers the original back. Screen readers announce marked messages as having words to check, with an action for each.
-
-The marking settings page has four levels:
-
-- **0, Off:** nothing is underlined, so there are no extra marks on screen.
-- **1, Made-up words:** only words that aren't in the word list. These are almost always mistakes.
-- **2, Very similar sounds:** also words where a close runner-up disagreed. This is the default. It catches about a quarter of errors and marks about 1 in 80 correct words.
-- **3, Similar sounds too:** a looser limit. It catches about 4 in 10 errors and marks about 1 in 35 correct words.
-
-## The idea we threw away
-
-One more error came up in testing. "I need to book a table" came out as "**Anita** book a table". The word list doesn't mark it, because Anita is a name. The runners-up agreed. So nothing flagged it.
-
-The idea was to look for rare words that sound like a phrase of common words, mark them, and offer the phrase. We tested it properly.
-
-Finding the phrases worked. Using the CMU Pronouncing Dictionary from Carnegie Mellon University, we searched for sequences of two or three common words whose sounds, joined together, are close to the rare word. For "anita" that finds "I need a" and "I need to". For "lettuce" it finds "let us", and for "kenya", "can you".
-
-But it also finds nonsense, like "an eat a". To choose between them we needed to know which phrases people actually say, so we used a language model of word sequences published with LibriSpeech. It's built from old books, which are full of names, so it rated "Anita" about as likely as "I need to". "To book a table" is rare in English written before 1925.
-
-Then we asked how often the error really happens. We ran the Edinburgh International Accents of English Corpus, recordings of video calls between friends with 138,728 words across first- and second-language English, through Deaftly's speech engine. Of 1,931 errors on rare words, only **20** were a phrase heard as one rare word: about 1 in 7,000 words. "Roll a" became "roller", "can go" became "congo", "my cup" became "makeup".
-
-The most generous setting offered the right phrase 17 times, while marking 2,146 words that were already correct. It would also have added about 6 to 11 MB to the app. We dropped it. Names stay unmarked.
-
-## Dededede
-
-The "dededede" came back. One of us left voice typing on, switched to another app, and came back a minute later. Nobody had been talking, just a kettle boiling and someone quietly singing. The screen was full of "Dedededede", about 550 characters of it.
-
-It didn't happen on a laptop. We ran the same model with the same settings through café, station and traffic noise, steady hiss, low rumble and synthetic humming, 5 minutes of each, and never saw it. So we went back to the phone, a OnePlus 13, and recreated the conditions from the first time we'd seen it: one recogniser fed every one of the 819 test clips back to back, like one very long conversation.
-
-It broke 991 seconds in, about 16 minutes, during café noise. Worse, it never recovered. Every one of the remaining 667 clips came out as "dededede" and nothing else.
-
-### Why
-
-The speech model doesn't start from scratch with each chunk of sound. It carries a memory forward, so it knows what came just before. Deaftly keeps one recogniser for as long as voice typing is on, even while you're in another app, so that memory runs for the whole conversation.
-
-On phones, ncnn stores numbers in a 16-bit format called half precision by default. It's faster than the usual 32 bits, but it can't hold a number bigger than 65,504. On the phone, one value in the model's memory grew past that. It became infinity, then "not a number", and from then on every calculation that touched it was garbage. On a laptop, ncnn uses 32-bit numbers, which is why we'd never seen it there.
-
-### Choosing a fix
-
-We tried each option on the same long run of clips:
-
-<div class="table-scroll" role="region" aria-label="Fixes for the runaway" tabindex="0">
-
-| Option | Runs away? | Cost |
+| SmolLM2-135M-Instruct on the OnePlus 13, 2 threads | 8-bit | 4-bit |
 |---|---|---|
-| Half precision, as shipped | Yes, at 991 seconds, for good | |
-| Half precision storage, 32-bit sums | Yes, at exactly the same point | Not measured |
-| 32-bit throughout | No | About 1.5 times slower |
-| Clear the memory after every message | No | Drops the first words of the next message |
-| bfloat16 | No | About 8% slower |
+| Word pieces per second, reading 256 | about 1,420 | about 330 |
+| Time for 256 word pieces | about 0.18 s | about 0.77 s |
+| Peak memory | 207 MB | not measured |
 
 </div>
 
-Clearing the memory looked tempting, but without it the model needs a moment to get going: "I am a lucky man" became "A lucky man". The second row showed that the problem was in how the numbers are stored, not how they're added up.
+The 4-bit file is smaller but four times slower on this phone. The 8-bit model would add about 0.18 seconds to a long message, within our 0.3 second limit, but 207 MB of memory, just over our 200 MB limit, on top of the 345 to 403 MB the app already uses while transcribing.
 
-bfloat16 is another 16-bit format. It keeps the same range as 32-bit numbers and gives up some precision instead, so the memory can't overflow. On all 819 clips its word error rate was 4.9%, the same as before, and every noise type stayed within 0.4 points.
+### 8.6 Verdict
 
-### Belt and braces
+A very small language model can improve the transcription, but only by scoring the engine's own hypotheses, never by generating text. On held-out conversation the gain is 2.5% of everyday errors, half of our 5% threshold, and it breaks twice as many correct messages as we would accept. On read speech the gain is larger (18%), but read speech is not what Transcribe is for. We are not adding it. The most promising next step is to reduce harm: for example, rescoring only words the app already marks, or showing the rescored text as a suggestion rather than replacing what was heard.
 
-We added two safety nets as well. If the model's memory ever goes bad again, the recogniser starts afresh instead of staying broken. You'd lose the message in progress, not the rest of the conversation. And Deaftly never shows or sends a word that's just one short sound repeated over and over. Repeated words, like "no no no no", still come through.
+## 9. Corrections to earlier versions
 
-A new test now feeds all 819 clips, 88 minutes of speech, through one recogniser and fails if the messages stop coming.
+<div class="table-scroll" role="region" aria-label="Corrections" tabindex="0">
 
-## What's still hard
+| Earlier claim | Correction |
+|---|---|
+| The EdAcc test split has 138,728 words | That counted the words the engine wrote, not the words spoken. The reference transcripts have 149,882 words after normalisation. |
+| A phrase heard as one rare word happens about 1 in 7,000 words, 20 times | It happened 20 to 23 times, depending on how contractions are counted: 1 in about 6,500 to 7,500 reference words. |
+| The long-stream test feeds 88 minutes of speech | 47.5 minutes of speech, plus 3 seconds of silence after each clip: 88 minutes of audio. |
+| The open model made about 30% fewer errors than Google's in café noise | 28% fewer, on one condition of 117 clips; the 95% interval of the difference is −5.2 to −0.1 points and the sign test is not significant (p = 0.07). |
+| NVIDIA's models were the most accurate | Nemotron was. NeMo at 480 ms was level in café noise, NeMo at 80 ms was worse than ours in noise, and Kroko beat ours in every column. |
+| First-round models were around 45 MB and 150 MB | The full model's files are 141 MB; the 20M model's download is 39 MB. |
+| A working int8 conversion would have made the model about 84 MB | Not supported by any record we kept; removed. |
+| The app grows from 15 MB to 147 MB | Our records give 15 MB and 17 MB for the earlier app; the model files are 141 MB. |
+| Our own speech: the word list and disagreement marked 7 of the 8 errors | Not reproducible: the recordings give 11 error spans, of which the default level marks 6. Too small a sample to report; replaced with corpus results. |
+| Suggestion rankings for "bouque", "gimmo", "cott" and "petul" | Not reproducible with the final code; removed. |
+| On the Pixel 6a, a second of speech took about 0.19 s against 0.12 to 0.17 s on the flagship, up to 1.5 times as long | 0.178 to 0.185 s against 0.100 to 0.121 s: 1.5 to 1.8 times as long. |
+| The word error rate on the 819 clips is 4.9% | 4.4% with the scoring in Section 3.3; the difference is scoring, not the engine. |
+| The safety net never shows or sends a repeated word | It drops the whole message. |
 
-- **Names and places.** No engine can reliably write "Okonkwo" or "Aaliyah" from sound alone. Marking at least shows you where to look.
-- **Regional words.** Everyday words and place names that aren't in SCOWL get marked when they shouldn't. A personal dictionary, so you can teach Deaftly your words, is planned.
-- **Older phones.** We expected a mid-range phone to take two to three times as long as the flagship. When we measured a Pixel 6a, an upper mid-range phone from 2022, a second of speech took about 0.19 seconds. The flagship took between 0.12 and 0.17 seconds across runs, depending on how warm it was. So the Pixel 6a took up to one and a half times as long, still more than five times faster than speech, with the same 4.9% word error rate. That was before the bfloat16 fix, which added about 8% on the flagship. Older and cheaper phones are still unmeasured.
-- **Real places.** Read speech mixed with recorded noise isn't the same as someone talking at a busy counter. Recordings of real conversations would tell us more.
+</div>
+
+## 10. Limitations
+
+- **One phone, one session per corpus.** Speed was measured on a OnePlus 13 while charging, and the long conversational run was slower than the read-speech run for reasons we did not separate.
+- **A fresh recogniser for each clip.** The app keeps one recogniser running, so short utterances may do better in use than here (Section 5.4).
+- **Recorded noise, not real places.** The noisy read speech is clean speech mixed with recorded noise. EdAcc is real conversation, but over video calls, not at a counter.
+- **Accents.** VCTK gives 1 to 4 speakers per accent, and EdAcc 2 to 17 conversations per accent family, so per-accent results are indicative only.
+- **Language models on a laptop.** The accuracy of the language models was measured on a laptop using the phone's transcripts, and only speed and memory on the phone; a phone build would need its own check.
+- **Settings tuned on one development set.** All language model settings were tuned on 1,000 development segments. Results on those segments are optimistic; the held-out results in Section 8.4 are not.
+
+## 11. Conclusion
+
+An open speech model running entirely on the phone transcribes read British, Irish and Indian English at a word error rate of 4.4%, as accurately as Google's recogniser on clean speech and probably more accurately in café noise. Conversation between friends is much harder, at about 25%, and almost all of that error is in everyday words, not names. Marking catches about 3 in 10 errors in conversation, with 7 in 10 marks on real errors. A language model small enough to ship can make a small, real improvement by rescoring the engine's own hypotheses, but not yet without breaking too many correct messages. Prompting a model to choose or to rewrite made things worse every time.
 
 ## Thanks
 
-Voice typing stands on other people's open work: k2-fsa's sherpa-ncnn and icefall, Tencent's ncnn, the LibriSpeech and GigaSpeech datasets, VCTK and DEMAND, SCOWL and VarCon by Kevin Atkinson, the CMU Pronouncing Dictionary, and the Edinburgh International Accents of English Corpus. Thank you to everyone who builds and shares them.
+Transcribe stands on other people's open work: k2-fsa's sherpa-ncnn and icefall, Tencent's ncnn, the LibriSpeech and GigaSpeech datasets, VCTK and DEMAND, SCOWL and VarCon by Kevin Atkinson, the CMU Pronouncing Dictionary, the Edinburgh International Accents of English Corpus (CC BY-SA 4.0), llama.cpp, and the authors of the SmolLM, SmolLM2, Pythia, Minueza and Monad models. Thank you to everyone who builds and shares them.
+
+## Data and code
+
+The test harness, scripts and raw results are in Deaftly's source repository, so every figure here can be recomputed.
