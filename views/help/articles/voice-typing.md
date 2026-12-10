@@ -339,7 +339,7 @@ Changes are relative to the shipped text, with conversation-clustered (EdAcc) or
 
 ### 8.5 Speed and memory on the phone
 
-We built llama.cpp for the phone and measured how fast SmolLM2-135M-Instruct reads text, which is all rescoring needs. Rescoring a message means reading the context and each distinct hypothesis: a median of 57 word pieces, and 240 at the 95th percentile.
+We built llama.cpp for the phone and measured how fast SmolLM2-135M-Instruct reads text, which is all rescoring needs. Rescoring a message means reading the context and each distinct hypothesis: a median of 57 word pieces, and 219 at the 95th percentile.
 
 <div class="table-scroll" role="region" aria-label="Language model speed on the phone" tabindex="0">
 
