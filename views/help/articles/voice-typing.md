@@ -8,7 +8,7 @@ author: "Nix Crabtree, Founder"
 
 ## Abstract
 
-Deaftly is an Android app that helps deaf people communicate quickly with hearing people through text. Its Transcribe feature turns a hearing person's speech into text on the phone, with no audio leaving the device. This paper describes how the speech engine and model were chosen, how the app marks words it may have misheard, and a re-evaluation of the shipped system on a phone with two corpora: 819 clips of read British, Irish and Indian English speech with added café, street and station noise, and 9,228 segments of conversational speech in 24 accents of English from video calls. It then reports a structured experiment on whether a language model of 150 MB or less, given the right prompt, context and parameters, can correct the transcription. On the read speech, the shipped system's word error rate is 4.4% (95% interval 3.4% to 5.5%). On the held-out half of the conversational speech it is 25.1%; only 0.5% of those reference words are rare words or names. At the default level, marking catches 27% of misheard words in read speech and 29% in conversation, while marking 1.7% and 2.2% of correct words. Of five ways of using a small language model, only rescoring the engine's alternative hypotheses improved accuracy. SmolLM2-135M-Instruct reduced errors on everyday words by 2.5% on held-out conversation and by 18% on read speech, but turned about 1% of correct messages into wrong ones and needed 212 MB of memory, so it does not meet the bar we set before testing. Asking a model to choose between hypotheses, or to rewrite the message, made transcripts worse in every one of 40 configurations.
+Deaftly is an Android app that helps deaf people communicate quickly with hearing people through text. Its Transcribe feature turns a hearing person's speech into text on the phone, with no audio leaving the device. This paper describes how the speech engine and model were chosen, how the app marks words it may have misheard, and a re-evaluation of the shipped system on a phone with two corpora: 819 clips of read British, Irish and Indian English speech with added café, street and station noise, and 9,228 segments of conversational speech in 24 accents of English from video calls. It then reports a structured experiment on whether a language model of 150 MB or less, given the right prompt, context and parameters, can correct the transcription. On the read speech, the shipped system's word error rate is 4.4% (95% interval 3.4% to 5.5%). On the held-out half of the conversational speech it is 25.1%; only 0.5% of those reference words are rare words or names. At the default level, marking catches 27% of misheard words in read speech and 29% in conversation, while marking 1.7% and 2.2% of correct words. Of five ways of using a small language model, only rescoring the engine's alternative hypotheses improved accuracy. SmolLM2-135M-Instruct reduced errors on everyday words by 2.5% on held-out conversation and by 18% on read speech, but turned about 1% of correct messages into wrong ones and needed 212 MB of memory, so it does not meet the bar we set before testing. Allowing it to change only words the app already marks brought the harm within our limit but halved the gain. Asking a model to choose between hypotheses, or to rewrite the message, made transcripts worse in every one of 40 configurations.
 
 Earlier versions of this article reported several figures that could not be reproduced from the recorded data, or that overstated what the data showed. Section 9 lists each correction.
 
@@ -353,9 +353,33 @@ We built llama.cpp for the phone and measured how fast SmolLM2-135M-Instruct rea
 
 The 4-bit file is smaller but four times slower on this phone. The 8-bit model would add about 0.18 seconds to a long message, within our 0.3 second limit, but 212 MB of memory, over our 200 MB limit, on top of the 362 to 422 MB the app already uses while transcribing.
 
-### 8.6 Verdict
+### 8.6 Reducing harm
 
-A very small language model can improve the transcription, but only by scoring the engine's own hypotheses, never by generating text. On held-out conversation the gain is 2.5% of everyday errors, half of our 5% threshold, and it breaks twice as many correct messages as we would accept. On read speech the gain is larger (18%), but read speech is not what Transcribe is for. We are not adding it. The most promising next step is to reduce harm: for example, rescoring only words the app already marks, or showing the rescored text as a suggestion rather than replacing what was heard.
+A follow-up experiment tested whether rescoring could be made to harm fewer messages. We fixed the variants, the way a setting would be chosen on the development data, and the decision rules before scoring any of them:
+
+- **Margin:** replace the shown text only if the best hypothesis beats it by more than a set amount.
+- **Marked words only:** replace the shown text only if every word that changes lies inside a word or phrase the app already marks, at the default level or the broader one.
+- **Suggestion order:** never change the text; instead, use the model to order the alternatives offered when a marked word is tapped.
+
+For each of the first two, we chose the setting with the lowest error rate whose harm on the development data was at most 0.5%, then ran it once on the held-out data.
+
+<div class="table-scroll" role="region" aria-label="Rescoring variants on held-out conversation" tabindex="0">
+
+| SmolLM2-135M-Instruct, 8-bit | Everyday WER | Change (95% interval) | Messages made wrong |
+|---|---|---|---|
+| Shipped | 24.68% | | |
+| Rescoring, no restriction (Section 8.4) | 24.07% | −2.5% (−3.2% to −1.5%) | 1.13% |
+| With a margin | 24.66% | −0.1% (−0.3% to +0.1%) | 0.58% |
+| Only inside marks, default level | 24.35% | −1.3% (−1.8% to −0.8%) | 0.38% |
+| Only inside marks, broader level | 24.34% | −1.4% (−1.8% to −0.8%) | 0.51% |
+
+</div>
+
+Restricting changes to marked words brings harm within our limit at the default level, but halves the gain, to 1.3%. The margin removes nearly all of the gain. The 4-bit model gave the same results to within 0.1 points. Ordering the alternatives by the model made things worse: tapping the first alternative fixed the message for 22.0% of marks, against 25.3% with the app's own order (interval of the difference −4.0 to −2.2 points, 3,303 marks).
+
+### 8.7 Verdict
+
+A very small language model can improve the transcription, but only by scoring the engine's own hypotheses, never by generating text. On held-out conversation the gain is 2.5% of everyday errors, half of our 5% threshold, and it breaks twice as many correct messages as we would accept. Restricting it to words the app already marks brings the harm within our limit, but the gain falls to 1.3%. On read speech the gain is larger, but read speech is not what Transcribe is for. We are not adding it.
 
 ## 9. Corrections to earlier versions
 
@@ -390,7 +414,7 @@ A very small language model can improve the transcription, but only by scoring t
 
 ## 11. Conclusion
 
-An open speech model running entirely on the phone transcribes read British, Irish and Indian English at a word error rate of 4.4%, as accurately as Google's recogniser on clean speech and probably more accurately in café noise. Conversation between friends is much harder, at about 25%, and almost all of that error is in everyday words, not names. Marking catches about 3 in 10 errors in conversation, with 7 in 10 marks on real errors. A language model small enough to ship can make a small, real improvement by rescoring the engine's own hypotheses, but not yet without breaking too many correct messages. Prompting a model to choose or to rewrite made things worse every time.
+An open speech model running entirely on the phone transcribes read British, Irish and Indian English at a word error rate of 4.4%, as accurately as Google's recogniser on clean speech and probably more accurately in café noise. Conversation between friends is much harder, at about 25%, and almost all of that error is in everyday words, not names. Marking catches about 3 in 10 errors in conversation, with 7 in 10 marks on real errors. A language model small enough to ship can make a small, real improvement by rescoring the engine's own hypotheses, but not yet without breaking too many correct messages; limiting it to marked words prevents most of that harm, but leaves too little gain. Prompting a model to choose or to rewrite made things worse every time.
 
 ## Thanks
 
