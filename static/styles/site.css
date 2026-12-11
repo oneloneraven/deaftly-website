@@ -1115,3 +1115,60 @@ main :is(p, li, dt, dd, label, legend) {
 .diagram-head {
   stroke-width: 1.5;
 }
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-tick,
+.chart-label {
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.chart-tick {
+  fill: var(--ink-secondary);
+}
+
+.chart-label {
+  fill: var(--ink);
+}
+
+.chart-curve,
+.chart-gap {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-curve {
+  stroke-width: 2;
+}
+
+.chart-gap {
+  stroke-width: 1.25;
+  stroke-dasharray: 4 4;
+}
+
+.chart-shipped,
+.chart-veto,
+.chart-gap-veto {
+  stroke-width: 2;
+}
+
+.chart-shipped {
+  fill: var(--ink);
+  stroke: var(--surface);
+}
+
+.chart-veto {
+  fill: var(--accent);
+  stroke: var(--surface);
+}
+
+.chart-gap-veto {
+  fill: var(--surface);
+  stroke: var(--accent);
+}
