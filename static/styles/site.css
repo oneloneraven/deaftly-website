@@ -654,10 +654,6 @@ code {
     grid-template-rows: auto 1fr;
     column-gap: 2.5rem;
   }
-
-  .help-menu > summary {
-    display: none;
-  }
 }
 
 .help-menu {
@@ -680,10 +676,29 @@ code {
   margin-bottom: 0.75rem;
 }
 
+@media (min-width: 48rem) {
+  .help-menu > summary {
+    display: none;
+  }
+}
+
 .help-feedback {
   grid-area: feedback;
   align-self: start;
   padding: 0 1.25rem;
+}
+
+.help-menu__heading {
+  margin: 0 0 0.5rem;
+  padding: 0 0.75rem;
+  color: var(--accent-strong);
+  font-size: 1.25rem;
+}
+
+.help-menu nav + nav {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
 }
 
 .help-menu ul {
@@ -865,7 +880,8 @@ code {
   font-size: 1rem;
 }
 
-.situation blockquote {
+.situation blockquote,
+.article blockquote {
   margin: 1.5rem 0;
   padding: 1.25rem 1.5rem;
   border-radius: var(--radius-small);
@@ -873,7 +889,8 @@ code {
   font-size: 1.25rem;
 }
 
-.situation blockquote p {
+.situation blockquote p,
+.article blockquote p {
   margin: 0;
 }
 
@@ -1029,4 +1046,129 @@ main :is(p, li, dt, dd, label, legend) {
 
 .table-scroll:focus-visible {
   outline-offset: 2px;
+}
+
+.diagram {
+  margin: 0 0 2rem;
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.diagram figcaption {
+  margin-top: 0.75rem;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+.diagram-box,
+.diagram-engine,
+.diagram-mark {
+  stroke-width: 1;
+}
+
+.diagram-box {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+}
+
+.diagram-engine {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+
+.diagram-mark {
+  fill: var(--surface-sunken);
+  stroke: var(--outline);
+}
+
+.diagram-title {
+  fill: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.diagram-sub {
+  fill: var(--ink-secondary);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.diagram-line,
+.diagram-head {
+  fill: none;
+  stroke: var(--outline);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.diagram-line {
+  stroke-width: 1.25;
+}
+
+.diagram-head {
+  stroke-width: 1.5;
+}
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-tick,
+.chart-label {
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.chart-tick {
+  fill: var(--ink-secondary);
+}
+
+.chart-label {
+  fill: var(--ink);
+}
+
+.chart-curve,
+.chart-gap {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-curve {
+  stroke-width: 2;
+}
+
+.chart-gap {
+  stroke-width: 1.25;
+  stroke-dasharray: 4 4;
+}
+
+.chart-shipped,
+.chart-veto,
+.chart-gap-veto {
+  stroke-width: 2;
+}
+
+.chart-shipped {
+  fill: var(--ink);
+  stroke: var(--surface);
+}
+
+.chart-veto {
+  fill: var(--accent);
+  stroke: var(--surface);
+}
+
+.chart-gap-veto {
+  fill: var(--surface);
+  stroke: var(--accent);
 }
