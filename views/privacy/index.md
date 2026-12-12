@@ -8,6 +8,8 @@ description: What the Deaftly app keeps on your device, what Android backup copi
 
 # Privacy
 
+Last updated: 8 December 2026
+
 This page explains what the Deaftly app keeps, what this website collects, why, and for how long.
 
 ## The app
@@ -77,6 +79,6 @@ The app keeps your data on your device, so you can delete it yourself at any tim
 
 ## Changes
 
-If we change what we collect, we'll update this page and say so in [What's new](/whats-new/).
+If we change what we collect, we'll update this page and the date at the top.
 
 </div>
