@@ -19,7 +19,7 @@ test("the hero shows all five features side by side, without Show and Chat group
     "Templates",
     "Face to face",
     "Side by side",
-    "Listen for me",
+    "Transcribe",
   ]);
   expect(features?.querySelectorAll("h2").length).toBe(5);
   expect(text(features?.querySelector('a[href="/tour/#templates"]'))).toContain("reading text live with the camera");
@@ -30,7 +30,7 @@ test("the hero shows all five features side by side, without Show and Chat group
     "/screenshots/fill.webp",
     "/screenshots/face-to-face.webp",
     "/screenshots/side-by-side.webp",
-    "/screenshots/listen.webp",
+    "/screenshots/transcribe.webp",
   ]);
 });
 
