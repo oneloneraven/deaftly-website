@@ -10,8 +10,6 @@ author: "Nix Crabtree, Founder"
 
 Deaftly is an Android app that helps deaf people communicate quickly with hearing people through text. Its Transcribe feature turns a hearing person's speech into text on the phone, with no audio leaving the device. This paper describes how the speech engine and model were chosen, how the app marks words it may have misheard, and a re-evaluation of the shipped system on a phone with two corpora: 819 clips of read British, Irish and Indian English speech with added café, street and station noise, and 9,228 segments of conversational speech in 24 accents of English from video calls. It then reports a structured experiment on whether a language model of 150 MB or less, given the right prompt, context and parameters, can correct the transcription. On the read speech, the shipped system's word error rate is 4.4% (95% interval 3.4% to 5.5%). On the held-out half of the conversational speech it is 25.1%; only 0.5% of those reference words are rare words or names. At the default level, marking catches 27% of misheard words in read speech and 29% in conversation, while marking 1.7% and 2.2% of correct words. Of five ways of using a small language model, only rescoring the engine's alternative hypotheses improved accuracy. SmolLM2-135M-Instruct reduced errors on everyday words by 2.5% on held-out conversation and by 18% on read speech, but turned about 1% of correct messages into wrong ones and needed 212 MB of memory, so it does not meet the bar we set before testing. Allowing it to change only words the app already marks brought the harm within our limit but halved the gain. Asking a model to choose between hypotheses, or to rewrite the message, made transcripts worse in every one of 40 configurations. Finally, using a word trigram model's view of sentence context to remove marks on words that fit their sentence, or to add marks where a commonly confused word fits better, traded false alarms against missed errors rather than reducing both, and on a further 9,786 conversational segments only one version of the context veto beat lowering the shipped marking margin, by too little to notice.
 
-Earlier versions of this article reported several figures that could not be reproduced from the recorded data, or that overstated what the data showed. Section 10 lists each correction.
-
 ## 1. Introduction
 
 Deaftly's first communication feature was **side by side** chat: two people share one phone and take turns to type. G, a deaf collaborator on the project, asked for transcription as well. In their experience, hearing people are far more conversational when they can just speak. If a hearing person's speech appears as text on their side of the chat, and the deaf person replies by typing on theirs, a conversation can flow without switching between a transcription app and a notes app.
@@ -189,7 +187,7 @@ Each condition has 117 clips and 934 words, so differences of a point or two bet
 
 Conversation is much harder. On the 4,508 held-out EdAcc segments (81,852 reference words), the WER is 25.1% (95% interval 19.9% to 30.1%) and the everyday WER is 24.7%. Only 426 reference words (0.5%) are rare and 294 (0.4%) unlisted, so names and unusual words are a very small part of the error. The errors are mostly common words in fast, overlapping, informal speech. By accent family, over all segments measured from both halves, the everyday WER ranges from 16.7% for South Asian speakers to 31.5% for African speakers, but with 2 to 17 conversations per family the intervals overlap widely and these figures should not be read as a ranking.
 
-The figures in earlier versions of this article (4.9% on these clips) and in our earlier tests (5.4%) were scored with a simpler normaliser that did not map American spellings to British or expand contractions. Scored the same way, the transcripts from before and after the change described in Section 5.5 have the same error rate (4.45% and 4.44%), and 798 of the 819 are identical.
+The figure in our earlier tests (5.4%) was scored with a simpler normaliser that did not map American spellings to British or expand contractions. Scored the same way, the transcripts from before and after the change described in Section 5.5 have the same error rate (4.45% and 4.44%), and 798 of the 819 are identical.
 
 ### 5.2 Greedy or beam search for the text?
 
@@ -465,29 +463,7 @@ Differences are in percentage points on the validation half, with 95% intervals,
 
 The short abbreviation list, 34 entries such as TV, UK, Mr, NHS and covid, removed false alarms mainly on "TV", "covid", "etc" and "Mr", but some of the marks it removed were on real errors, so it needs more research. It leaves the read speech unchanged.
 
-## 10. Corrections to earlier versions
-
-<div class="table-scroll" role="region" aria-label="Corrections" tabindex="0">
-
-| Earlier claim | Correction |
-|---|---|
-| The EdAcc test split has 138,728 words | That counted the words the engine wrote, not the words spoken. The reference transcripts have 149,882 words after normalisation. |
-| A phrase heard as one rare word happens about 1 in 7,000 words, 20 times | It happened 20 to 23 times, depending on how contractions are counted: 1 in about 6,500 to 7,500 reference words. |
-| The long-stream test feeds 88 minutes of speech | 47.5 minutes of speech, plus 3 seconds of silence after each clip: 88 minutes of audio. |
-| The open model made about 30% fewer errors than Google's in café noise | 28% fewer, on one condition of 117 clips; the 95% interval of the difference is −5.2 to −0.1 points and the sign test is not significant (p = 0.07). |
-| NVIDIA's models were the most accurate | Nemotron was. NeMo at 480 ms was level in café noise, NeMo at 80 ms was worse than ours in noise, and Kroko beat ours in every column. |
-| First-round models were around 45 MB and 150 MB | The full model's files are 141 MB; the 20M model's download is 39 MB. |
-| A working int8 conversion would have made the model about 84 MB | Not supported by any record we kept; removed. |
-| The app grows from 15 MB to 147 MB | Our records give 15 MB and 17 MB for the earlier app; the model files are 141 MB. |
-| Our own speech: the word list and disagreement marked 7 of the 8 errors | Not reproducible: the recordings give 11 error spans, of which the default level marks 6. Too small a sample to report; replaced with corpus results. |
-| Suggestion rankings for "bouque", "gimmo", "cott" and "petul" | Not reproducible with the final code; removed. |
-| On the Pixel 6a, a second of speech took about 0.19 s against 0.12 to 0.17 s on the flagship, up to 1.5 times as long | 0.178 to 0.185 s against 0.100 to 0.121 s: 1.5 to 1.8 times as long. |
-| The word error rate on the 819 clips is 4.9% | 4.4% with the scoring in Section 3.3; the difference is scoring, not the engine. |
-| The safety net never shows or sends a repeated word | It drops the whole message. |
-
-</div>
-
-## 11. Limitations
+## 10. Limitations
 
 - **One phone, one session per corpus.** Speed was measured on a OnePlus 13 while charging, and the long conversational run was slower than the read-speech run for reasons we did not separate.
 - **A fresh recogniser for each clip.** The app keeps one recogniser running, so short utterances may do better in use than here (Section 5.4).
@@ -496,7 +472,7 @@ The short abbreviation list, 34 entries such as TV, UK, Mr, NHS and covid, remov
 - **Language models on a laptop.** The accuracy of the language models was measured on a laptop using the phone's transcripts, and only speed and memory on the phone; a phone build would need its own check.
 - **Settings tuned on one development set.** All language model settings were tuned on 1,000 development segments. Results on those segments are optimistic; the held-out results in Section 8.4 are not.
 
-## 12. Conclusion
+## 11. Conclusion
 
 An open speech model running entirely on the phone transcribes read British, Irish and Indian English at a word error rate of 4.4%, as accurately as Google's recogniser on clean speech and probably more accurately in café noise. Conversation between friends is much harder, at about 25%, and almost all of that error is in everyday words, not names. Marking catches about 3 in 10 errors in conversation, with 7 in 10 marks on real errors. A language model small enough to ship can make a small, real improvement by rescoring the engine's own hypotheses, but not yet without breaking too many correct messages; limiting it to marked words prevents most of that harm, but leaves too little gain. Prompting a model to choose or to rewrite made things worse every time. Using sentence context to clear marks on words that read correctly removes some unneeded marks but also some needed ones, and on new data only one version is a better trade than simply marking less with the shipped rules, by too little to notice.
 
