@@ -8,7 +8,7 @@ author: "Nix Crabtree, Founder"
 
 ## Abstract
 
-Deaftly is an Android app that helps deaf people communicate quickly with hearing people through text. Its Transcribe feature turns a hearing person's speech into text on the phone, with no audio leaving the device. This paper describes how the speech engine and model were chosen, and a re-evaluation of the shipped system on a phone with two corpora: 819 clips of read British, Irish and Indian English speech with added café, street and station noise, and 9,228 segments of conversational speech in 24 accents of English from video calls. On the read speech, the shipped system's word error rate is 4.4% (95% interval 3.4% to 5.5%). On the held-out half of the conversational speech it is 25.1%; only 0.5% of those reference words are rare words or names. [Part II](/help/articles/squiggle-whack-a-mole/) covers what we tried in order to catch and correct the mistakes that remain.
+Deaftly is an Android app that helps deaf people communicate quickly with hearing people through text. Its Transcribe feature turns a hearing person's speech into text on the phone, with no audio leaving the device. This paper describes how the speech engine and model were chosen, and a re-evaluation of the shipped system on a phone with two corpora: 819 clips of read British, Irish and Indian English speech with added café, street and station noise, and 9,228 segments of conversational speech in 24 accents of English from video calls. On the read speech, the shipped system's word error rate is 4.4% (95% interval 3.4% to 5.5%). On the held-out half of the conversational speech it is 25.1%; only 0.5% of those reference words are rare words or names. Part II covers what we tried in order to catch and correct the mistakes that remain.
 
 ## 1. Introduction
 
@@ -21,7 +21,7 @@ Two constraints were set before any code was written:
 
 The second constraint ruled out Android's built-in recogniser, which on most phones is Google's. Google is a target of the [BDS movement](https://bdsmovement.net/no-tech-oppression-apartheid-or-genocide), and the recogniser is a closed process with its own network access. It was still measured, as the reference to beat.
 
-This paper asks which open speech engine and model, small enough to ship inside an app, is accurate and fast enough on a phone (Sections 4 and 5). [Part II](/help/articles/squiggle-whack-a-mole/) asks whether the app can show the reader which words it may have misheard, and whether those mistakes can be corrected.
+This paper asks which open speech engine and model, small enough to ship inside an app, is accurate and fast enough on a phone (Sections 4 and 5). Part II asks whether the app can show the reader which words it may have misheard, and whether those mistakes can be corrected.
 
 ## 2. The system as shipped
 
@@ -221,7 +221,7 @@ On a Pixel 6a, an upper mid-range phone from 2022, the engine processed a second
 
 ## 7. Conclusion
 
-An open speech model running entirely on the phone transcribes read British, Irish and Indian English at a word error rate of 4.4%, as accurately as Google's recogniser on clean speech and probably more accurately in café noise. Conversation between friends is much harder, at about 25%, and almost all of that error is in everyday words, not names. [Part II](/help/articles/squiggle-whack-a-mole/) continues with marking and correction, and a further part will report training a conversational model of our own once that work has results.
+An open speech model running entirely on the phone transcribes read British, Irish and Indian English at a word error rate of 4.4%, as accurately as Google's recogniser on clean speech and probably more accurately in café noise. Conversation between friends is much harder, at about 25%, and almost all of that error is in everyday words, not names. Part II continues with marking and correction, and a further part will report training a conversational model of our own once that work has results.
 
 ## Thanks
 
