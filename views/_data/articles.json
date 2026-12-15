@@ -1,7 +1,12 @@
 [
   {
-    "url": "/help/articles/voice-typing/",
-    "title": "How Deaftly learnt to listen",
-    "summary": "The research behind voice typing: choosing a speech engine, finding a model, and marking words it may have misheard."
+    "url": "/help/articles/engine-and-model/",
+    "title": "Part I: The Engine and Model",
+    "summary": "Choosing an on-device speech engine and model for Transcribe, and how accurate it is on a phone."
+  },
+  {
+    "url": "/help/articles/squiggle-whack-a-mole/",
+    "title": "Part II: Squiggle Whack-a-mole",
+    "summary": "Everything we tried to catch and correct Transcribe's mistakes: marking, suggestions, small language models and sentence context."
   }
 ]
