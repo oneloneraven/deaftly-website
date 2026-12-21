@@ -1,0 +1,15 @@
+{
+  "label": "release: patch",
+  "files": {
+    "products/deaftly/screens/camera-menu.webp": "static/screenshots/camera.webp",
+    "products/deaftly/screens/camera-pharmacy.webp": "static/screenshots/pharmacy-camera.webp",
+    "products/deaftly/screens/face-to-face.webp": "static/screenshots/face-to-face.webp",
+    "products/deaftly/screens/fill.webp": "static/screenshots/fill.webp",
+    "products/deaftly/screens/hub.webp": "static/screenshots/hub.webp",
+    "products/deaftly/screens/settings.webp": "static/screenshots/settings.webp",
+    "products/deaftly/screens/show.webp": "static/screenshots/show.webp",
+    "products/deaftly/screens/side-by-side.webp": "static/screenshots/side-by-side.webp",
+    "products/deaftly/screens/transcribe.webp": "static/screenshots/transcribe.webp",
+    "products/deaftly/screens/type-and-show.webp": "static/screenshots/type-and-show.webp"
+  }
+}
