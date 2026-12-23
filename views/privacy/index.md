@@ -23,7 +23,7 @@ Deaftly keeps what you put into it on your device. We, the people who make Deaft
 | Your templates, and what you type into them. This can include names, health details or routines. | So you can use them again | Until you delete them or the app |
 | Your first, last and legal name, if you add them | To fill in your name on templates and, if you turn it on, in chats | Until you change them or delete the app |
 | Your colour and other settings | To set up chats and Show the way you like | Until you change them or delete the app |
-| Chat messages | To hold the conversation | Only while the chat is open. They're deleted when you end the chat, unless you keep it. |
+| Chat messages | To hold the conversation, and to give it back to you if the app closes or your phone turns off before you finish | Until you end the chat, unless you save it. Until then, they're also in an encrypted file on your device, which is never copied to your backup. |
 | Chats you choose to keep | So you can read them or carry on later | Until you delete them or the app |
 | Camera pictures and the text read from them | To add text to a message | Pictures are never stored. Text is kept only if you add it to a template. |
 | What the microphone hears during voice typing, and the text made from it | So the other person in a side by side chat can speak their replies | Sound is never stored. The text becomes a chat message, so it's kept only if you keep the chat. |
