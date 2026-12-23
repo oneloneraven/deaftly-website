@@ -26,7 +26,7 @@ Deaftly keeps what you put into it on your device. We, the people who make Deaft
 | Chat messages | To hold the conversation, and to give it back to you if the app closes or your phone turns off before you finish | Until you end the chat, unless you save it. Until then, they're also in an encrypted file on your device, which is never copied to your backup. |
 | Chats you choose to keep | So you can read them or carry on later | Until you delete them or the app |
 | Camera pictures and the text read from them | To add text to a message | Pictures are never stored. Text is kept only if you add it to a template. |
-| What the microphone hears during voice typing, and the text made from it | So the other person in a side by side chat can speak their replies | Sound is never stored. The text becomes a chat message, so it's kept only if you keep the chat. |
+| What the microphone hears while Transcribe is on, and the text made from it | So you can read what someone says to you | Sound is never stored. The text is kept only if you keep the chat. |
 
 </div>
 
@@ -40,7 +40,7 @@ The first time you read text with the camera, Deaftly asks for permission. It on
 
 ### Microphone
 
-In a side by side chat, the other person can turn on voice typing to speak their replies. The first time, Deaftly asks for permission to use the microphone. It listens only while voice typing is on, it's the other person's turn and Deaftly is on screen. Speech is turned into text on your device. The sound is never stored or sent anywhere. You can say no, and you can both still type.
+Transcribe turns what someone says to you into text, on its own screen and in Side by side. The first time, Deaftly asks for permission to use the microphone. It listens only while Transcribe is on and Deaftly is on screen. In Side by side, it also listens only when it's the other person's turn. Speech is turned into text on your device. The sound is never stored or sent anywhere. You can say no, and you can both still type.
 
 ## This website
 
