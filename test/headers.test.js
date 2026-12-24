@@ -46,7 +46,8 @@ for (const path of ["/feedback/", "/alpha/"]) {
     expect(formCsp).toContain(`script-src 'self' https://challenges.cloudflare.com ${BEACON};`);
     expect(formCsp).toContain(`connect-src 'self' ${BEACON_REPORTS};`);
     expect(formCsp).toContain("frame-src https://challenges.cloudflare.com");
-    expect(formCsp).toMatch(/form-action ('self' )?https:\/\/engage-api\.oneloneraven\.com;/);
+    // Chrome checks Engage's redirect back to this site against form-action too.
+    expect(formCsp).toContain("form-action 'self' https://engage-api.oneloneraven.com;");
     expect(formCsp).toContain("frame-ancestors 'none'");
     expect(formCsp).not.toMatch(/'unsafe-inline'|'unsafe-eval'|\*/);
   });
@@ -56,14 +57,8 @@ for (const path of ["/alpha/confirm/", "/alpha/leave/"]) {
   test(`${path} allows only posting to Engage beyond the site's own origin`, () => {
     const block = (headers.split(`\n${path}\n`)[1] ?? "").split("\n\n")[0];
     expect(block).toMatch(/^\s*! Content-Security-Policy\n/);
+    expect(block).toContain("form-action 'self' https://engage-api.oneloneraven.com;");
     expect(block.match(/https:\/\/[^\s;]+/g)).toEqual(["https://engage-api.oneloneraven.com"]);
     expect(block).not.toMatch(/'unsafe-inline'|'unsafe-eval'|\*/);
-  });
-}
-
-for (const path of ["/alpha/", "/alpha/confirm/", "/alpha/leave/"]) {
-  test(`${path} allows the site's own origin as a form target, because Chrome blocks Engage's redirect back without it`, () => {
-    const block = (headers.split(`\n${path}\n`)[1] ?? "").split("\n\n")[0];
-    expect(block).toContain("form-action 'self' https://engage-api.oneloneraven.com;");
   });
 }
