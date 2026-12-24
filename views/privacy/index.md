@@ -71,19 +71,19 @@ Please don't put health details or other personal details in your message.
 
 <h2 id="alpha-testing">Alpha testing</h2>
 
-If you [sign up as an Alpha tester](/alpha/), we use your details to run the test and nothing else.
+If you [sign up as an Alpha tester](/alpha/), we use your details for that and nothing else.
 
 <div class="table-scroll" role="region" aria-label="What the Alpha tester form collects" tabindex="0">
 
 | What | Why | How long |
 |---|---|---|
-| The email address you use for Google Play | To add you to the test on Google Play | Until you leave the test, or it ends. If you don't confirm it's you, we delete it after 7 days. |
+| The email address you use for Google Play | To add you to our tester list on Google Play | Until you leave, or the Alpha ends. If you don't confirm it's you, we delete it after 7 days. |
 | Another email address, if you give one | To email you there instead | As above |
 | A check that you're not a bot | To keep spam out | Not kept by us |
 
 </div>
 
-The test runs on Google Play, so we share the address you use there with Google Play and nobody else. We email you to confirm your address, when you're in, and when there's a new version to try. Every email has a link to leave.
+Alpha testing runs on Google Play, so we share the address you use there with Google Play and nobody else. We email you to confirm your address, when you're in, and when there's a new version to try. Every email has a link to leave.
 
 ## Who's responsible
 
