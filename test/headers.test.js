@@ -45,7 +45,8 @@ test("the feedback page allows only Turnstile, the beacon and posting to Engage 
   expect(feedbackCsp).toContain(`script-src 'self' https://challenges.cloudflare.com ${BEACON};`);
   expect(feedbackCsp).toContain(`connect-src 'self' ${BEACON_REPORTS};`);
   expect(feedbackCsp).toContain("frame-src https://challenges.cloudflare.com");
-  expect(feedbackCsp).toContain("form-action https://engage-api.oneloneraven.com");
+  // Chrome checks Engage's redirect back to this site against form-action too.
+  expect(feedbackCsp).toContain("form-action 'self' https://engage-api.oneloneraven.com;");
   expect(feedbackCsp).toContain("frame-ancestors 'none'");
   expect(feedbackCsp).not.toMatch(/'unsafe-inline'|'unsafe-eval'|\*/);
 });
