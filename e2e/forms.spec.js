@@ -55,4 +55,26 @@ describe("forms that post to Engage (Chrome and Firefox; Safari can't stand in f
     expect(await send(engage, '.feedback-form button[type="submit"]')).toBe("POST /v1/submissions");
     await expect(browser).toHaveUrl(expect.stringContaining("/feedback/thanks/"));
   });
+
+  it("signing up as an Alpha tester ends on the thanks page", async () => {
+    engage = await engageRedirectsTo("/alpha/thanks/");
+    await browser.url("/alpha/");
+    await $("#googleEmail").setValue("amina@example.com");
+    expect(await send(engage, '.feedback-form button[type="submit"]')).toBe("POST /v1/testers");
+    await expect(browser).toHaveUrl(expect.stringContaining("/alpha/thanks/"));
+  });
+
+  for (const [action, end] of [
+    ["confirm", "confirmed"],
+    ["leave", "left"],
+  ]) {
+    it(`a tester's ${action} link hands over its token and ends on /alpha/${end}/`, async () => {
+      engage = await engageRedirectsTo(`/alpha/${end}/`);
+      await browser.url(`/alpha/${action}/#first.token`);
+      await expect($('#tester-link input[name="token"]')).toHaveValue("first.token");
+      await expect($("#tester-link button")).toBeDisplayed();
+      expect(await send(engage, "#tester-link button")).toBe(`POST /v1/testers/${action}`);
+      await expect(browser).toHaveUrl(expect.stringContaining(`/alpha/${end}/`));
+    });
+  }
 });

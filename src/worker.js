@@ -9,6 +9,8 @@ const DOWNLOAD = /^\/download\/apk\/(\d{1,4}\.\d{1,4}\.\d{1,4})$/;
  */
 
 const TOKEN = /^[a-f0-9]{32}$/;
+// Their addresses carry a tester's token, which analytics must never see.
+const UNCOUNTED = new Set(["/alpha/confirm/", "/alpha/leave/"]);
 
 /** A fresh nonce per page. Cloudflare reads it from the policy and adds it to the scripts it injects (Bot Fight Mode). */
 function nonce() {
@@ -20,8 +22,9 @@ function nonce() {
  * nonce), and Cloudflare Web Analytics' beacon.
  * @param {Env} env
  * @param {Response} response
+ * @param {string} pathname
  */
-async function page(env, response) {
+async function page(env, response, pathname) {
   if (response.status !== 200 || !response.headers.get("Content-Type")?.startsWith("text/html")) return response;
   const headers = new Headers(response.headers);
   headers.delete("ETag");
@@ -30,7 +33,8 @@ async function page(env, response) {
   if (policy)
     headers.set("Content-Security-Policy", policy.replace("script-src 'self'", `script-src 'self' 'nonce-${nonce()}'`));
   const token = env.WEB_ANALYTICS_TOKEN;
-  if (!token || !TOKEN.test(token)) return new Response(response.body, { status: 200, headers });
+  if (!token || !TOKEN.test(token) || UNCOUNTED.has(pathname))
+    return new Response(response.body, { status: 200, headers });
   const html = await response.text();
   const at = html.lastIndexOf("</body>");
   if (at === -1) return new Response(html, { status: 200, headers });
@@ -87,7 +91,7 @@ async function handle(request, env) {
       },
     );
   }
-  return page(env, await env.ASSETS.fetch(request));
+  return page(env, await env.ASSETS.fetch(request), pathname);
 }
 
 export default {

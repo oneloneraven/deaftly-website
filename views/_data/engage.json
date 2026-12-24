@@ -1,4 +1,5 @@
 {
   "submissions": "https://engage-api.oneloneraven.com/v1/submissions",
+  "testers": "https://engage-api.oneloneraven.com/v1/testers",
   "turnstileSiteKey": "0x4AAAAAAGA4Yit4Q7K_7Sl8"
 }

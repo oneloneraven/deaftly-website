@@ -911,6 +911,10 @@ code {
   margin-top: 2rem;
 }
 
+#tester-link {
+  margin-bottom: 1.5rem;
+}
+
 .feedback-form fieldset {
   display: flex;
   flex-direction: column;
