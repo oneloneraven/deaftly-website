@@ -1,0 +1,10 @@
+---
+layout: base.njk
+---
+<div class="wrap help">
+{% include "help-menu.njk" %}
+<article class="help__content prose article">
+{{ content | safe }}
+</article>
+{% include "help-feedback.njk" %}
+</div>
