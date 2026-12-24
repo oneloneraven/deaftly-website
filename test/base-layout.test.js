@@ -43,7 +43,7 @@ test("no page reaches a third party or publishes an email address", async () => 
   for (const [url, html] of await buildSite()) {
     expect(html, url).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
     expect(html, url).not.toMatch(/mailto:/i);
-    // ADR-0005: the feedback and Alpha tester pages load Turnstile; no other page loads a third-party script.
+    // ADR-0005: the feedback and alpha tester pages load Turnstile; no other page loads a third-party script.
     if (!["/feedback/", "/alpha/"].includes(url)) expect(html, url).not.toMatch(/<script[^>]+src="https?:/);
   }
 });

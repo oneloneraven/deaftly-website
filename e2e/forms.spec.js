@@ -56,7 +56,7 @@ describe("forms that post to Engage (Chrome and Firefox; Safari can't stand in f
     await expect(browser).toHaveUrl(expect.stringContaining("/feedback/thanks/"));
   });
 
-  it("signing up as an Alpha tester ends on the thanks page", async () => {
+  it("signing up as an alpha tester ends on the thanks page", async () => {
     engage = await engageRedirectsTo("/alpha/thanks/");
     await browser.url("/alpha/");
     await $("#googleEmail").setValue("amina@example.com");
