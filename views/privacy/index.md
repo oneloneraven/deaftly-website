@@ -47,7 +47,7 @@ Transcribe turns what someone says to you into text, on its own screen and in Si
 - **No cookies and no tracking.** We don't set cookies, and we don't use advertising or analytics companies.
 - **Counting visits and downloads.** We count visits to the site and downloads of the app. That includes which page you looked at, which website sent you, your country, and what kind of device and browser you use. We don't keep your IP address or set anything on your device, and we can't link one visit to another. We use these totals to see which pages help people and how many people download Deaftly.
 - **Running the site.** Like any website, our hosting provider handles your IP address and the pages you ask for, so it can deliver them and protect the site from attacks. We also record, for each request, which part of the site it was for, whether it worked, how long it took and your country, so we can spot problems. None of this is kept for more than a few days.
-- **Fonts and images** are served from this site, so your visit doesn't send requests to anyone else. The feedback and Alpha tester pages are the exceptions: they load a check from our hosting provider that you're not a bot.
+- **Fonts and images** are served from this site, so your visit doesn't send requests to anyone else. The feedback and alpha tester pages are the exceptions: they load a check from our hosting provider that you're not a bot.
 
 ## Feedback
 
@@ -71,14 +71,14 @@ Please don't put health details or other personal details in your message.
 
 <h2 id="alpha-testing">Alpha testing</h2>
 
-If you [sign up as an Alpha tester](/alpha/), we use your details for that and nothing else.
+If you [sign up as an alpha tester](/alpha/), we use your details for that and nothing else.
 
-<div class="table-scroll" role="region" aria-label="What the Alpha tester form collects" tabindex="0">
+<div class="table-scroll" role="region" aria-label="What the alpha tester form collects" tabindex="0">
 
 | What | Why | How long |
 |---|---|---|
-| The email address you use for Google Play | To add you to our tester list on Google Play | Until you leave and we've taken you off the list, or the Alpha ends. If you don't confirm it's you, we delete it after 7 days. |
-| Another email address, if you give one | To email you there instead | Until you leave, or the Alpha ends. If you don't confirm it's you, we delete it after 7 days. |
+| The email address you use for Google Play | To add you to our tester list on Google Play | Until you choose to stop being a tester and we've taken you off the list, or alpha testing ends. If you don't confirm it's you, we delete it after 7 days. |
+| Another email address, if you give one | To email you there instead | Until you choose to stop being a tester, or alpha testing ends. If you don't confirm it's you, we delete it after 7 days. |
 | A check that you're not a bot | To keep spam out | Not kept by us |
 
 </div>
@@ -91,7 +91,7 @@ Deaftly is made by One Lone Raven, which is responsible for your data under UK d
 
 ## Your rights
 
-The app keeps your data on your device, so you can delete it yourself at any time by deleting your templates or the app. This website only collects personal data if you send feedback or sign up as an Alpha tester. To see, correct or delete it, email support@deaftly.com.
+The app keeps your data on your device, so you can delete it yourself at any time by deleting your templates or the app. This website only collects personal data if you send feedback or sign up as an alpha tester. To see, correct or delete it, email support@deaftly.com.
 
 ## Changes
 
