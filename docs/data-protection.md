@@ -26,7 +26,7 @@ The site sets no cookies and does no tracking. It counts visits and downloads wi
 
 The feedback form posts straight to Engage (ADR-0005), and Email Routing hands mail for `hello@`, `support@` and Engage's signed `reply+…@` addresses to Engage's Worker; anything else sent to deaftly.com is dropped. Engage replies from `hello@deaftly.com` through Cloudflare Email Sending. Engage's own record of processing covers what it stores, for how long and who sees it. Deaftly's product settings use the default 12-month retention.
 
-The Alpha tester form also posts straight to Engage: the tester's Google account address and, if they give one, a different contact address. The owner adds the Google address to the tester list in Play Console, so Google receives it. Sign-ups are kept until the tester leaves or the Alpha ends, or for 7 days if they never confirm. The lawful basis is consent, given by signing up and withdrawn by leaving.
+The Alpha tester form also posts straight to Engage: the tester's Google account address and, if they give one, a different contact address. The owner adds the Google address to the tester list in Play Console, so Google receives it. Sign-ups are kept until the tester leaves or the Alpha ends, or for 7 days if they never confirm. If a tester leaves after being added, only the Google address stays, until the owner has taken it off the list. The emailed confirm and leave links carry their token after the `#`, so it reaches no server until the button is pressed, and those two pages load no analytics. The lawful basis is consent, given by signing up and withdrawn by leaving.
 
 ## Gaps to settle
 

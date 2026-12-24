@@ -77,8 +77,8 @@ If you [sign up as an Alpha tester](/alpha/), we use your details for that and n
 
 | What | Why | How long |
 |---|---|---|
-| The email address you use for Google Play | To add you to our tester list on Google Play | Until you leave, or the Alpha ends. If you don't confirm it's you, we delete it after 7 days. |
-| Another email address, if you give one | To email you there instead | As above |
+| The email address you use for Google Play | To add you to our tester list on Google Play | Until you leave and we've taken you off the list, or the Alpha ends. If you don't confirm it's you, we delete it after 7 days. |
+| Another email address, if you give one | To email you there instead | Until you leave, or the Alpha ends. If you don't confirm it's you, we delete it after 7 days. |
 | A check that you're not a bot | To keep spam out | Not kept by us |
 
 </div>

@@ -100,6 +100,13 @@ test("pages get the Web Analytics beacon just before </body>", async () => {
   expect(response.headers.get("ETag")).toBeNull();
 });
 
+test("pages whose address carries a tester's token load no analytics", async () => {
+  for (const path of ["/alpha/confirm/", "/alpha/leave/"]) {
+    const response = await worker.fetch(new Request(`https://deaftly.com${path}`), html);
+    expect(await response.text(), path).toBe(PAGE);
+  }
+});
+
 test("pages don't vary by tracking signals: the site doesn't track anyone, so the signals don't apply", async () => {
   const response = await worker.fetch(
     new Request("https://deaftly.com/", { headers: { "Sec-GPC": "1", DNT: "1" } }),
