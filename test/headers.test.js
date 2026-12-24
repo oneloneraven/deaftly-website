@@ -34,18 +34,20 @@ test("the policy doesn't upgrade requests, which breaks Safari on a local http s
   expect(csp).not.toContain("upgrade-insecure-requests");
 });
 
-const feedbackBlock = headers.split("\n/feedback/\n")[1] ?? "";
-const feedbackCsp = feedbackBlock.match(/Content-Security-Policy: (.+)/)?.[1] ?? "";
+for (const path of ["/feedback/", "/alpha/"]) {
+  const block = (headers.split(`\n${path}\n`)[1] ?? "").split("\n\n")[0];
+  const formCsp = block.match(/Content-Security-Policy: (.+)/)?.[1] ?? "";
 
-test("the feedback page replaces the site policy rather than adding a second one", () => {
-  expect(feedbackBlock).toMatch(/^\s*! Content-Security-Policy\n/);
-});
+  test(`${path} replaces the site policy rather than adding a second one`, () => {
+    expect(block).toMatch(/^\s*! Content-Security-Policy\n/);
+  });
 
-test("the feedback page allows only Turnstile, the beacon and posting to Engage beyond the site's own origin", () => {
-  expect(feedbackCsp).toContain(`script-src 'self' https://challenges.cloudflare.com ${BEACON};`);
-  expect(feedbackCsp).toContain(`connect-src 'self' ${BEACON_REPORTS};`);
-  expect(feedbackCsp).toContain("frame-src https://challenges.cloudflare.com");
-  expect(feedbackCsp).toContain("form-action https://engage-api.oneloneraven.com");
-  expect(feedbackCsp).toContain("frame-ancestors 'none'");
-  expect(feedbackCsp).not.toMatch(/'unsafe-inline'|'unsafe-eval'|\*/);
-});
+  test(`${path} allows only Turnstile, the beacon and posting to Engage beyond the site's own origin`, () => {
+    expect(formCsp).toContain(`script-src 'self' https://challenges.cloudflare.com ${BEACON};`);
+    expect(formCsp).toContain(`connect-src 'self' ${BEACON_REPORTS};`);
+    expect(formCsp).toContain("frame-src https://challenges.cloudflare.com");
+    expect(formCsp).toContain("form-action https://engage-api.oneloneraven.com");
+    expect(formCsp).toContain("frame-ancestors 'none'");
+    expect(formCsp).not.toMatch(/'unsafe-inline'|'unsafe-eval'|\*/);
+  });
+}

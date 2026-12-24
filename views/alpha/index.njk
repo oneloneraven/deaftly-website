@@ -1,0 +1,73 @@
+---
+layout: base.njk
+title: Become an Alpha tester
+description: Try new versions of Deaftly before everyone else and tell us what works and what doesn't. See what's involved and sign up.
+---
+<section class="wrap section section--tight">
+<h1>Become an Alpha tester</h1>
+<p class="lede">Try new versions of Deaftly before everyone else, and tell us what works and what doesn't.</p>
+<p><a class="button" href="#sign-up">Sign up</a></p>
+</section>
+
+<section class="band">
+<div class="wrap split">
+<div>
+<h2>What you'll need</h2>
+<ul class="reason-list">
+<li><strong>An Android phone or tablet</strong><span>With Android 8 or newer.</span></li>
+<li><strong>A Google account</strong><span>The one you use for Google Play, because that's how you'll get the test versions.</span></li>
+<li><strong>To be in one of these countries</strong><span>Australia, Canada, New Zealand, South Africa, the UK or the US. It's the country your Google Play account is set to that counts.</span></li>
+</ul>
+</div>
+<div class="panel">
+<h2>What to expect</h2>
+<dl class="expect-list">
+<div><dt>At least 14 days</dt><dd>Please stay in the test for 14 days or more without leaving. Google needs 12 people to do that before we can launch on Google Play.</dd></div>
+<div><dt>An email for each new version</dt><dd>It lists what's changed, so you know what to try. If there's nothing you'd notice, we won't email you.</dd></div>
+<div><dt>Things might go wrong</dt><dd>You'll have versions that fewer people have tried. If something breaks, we want to know.</dd></div>
+<div><dt>Leave whenever you like</dt><dd>Every email has a link to leave. We'll take you off the list and delete your details.</dd></div>
+</dl>
+</div>
+</div>
+</section>
+
+<section class="wrap section">
+<h2>How it works</h2>
+<ol class="steps">
+<li><strong>Sign up</strong><span>Fill in the form below. We'll email you a link to confirm it's you.</span></li>
+<li><strong>We add you</strong><span>A real person does this, so it can take a few days. We'll email you when you're in.</span></li>
+<li><strong>Join on Google Play</strong><span>Open the link in that email, join the test and install Deaftly.</span></li>
+<li><strong>Use it</strong><span>Try it wherever you'd use it anyway: a shop, a café, the doctor's. New versions come through Google Play.</span></li>
+<li><strong>Tell us</strong><span>In the app, open Help, then tap <b>Report an issue</b> or <b>Tell us what you think</b>.</span></li>
+</ol>
+</section>
+
+<section class="wrap section section--tight prose" id="sign-up">
+<h2>Sign up</h2>
+
+<noscript><p>This form needs JavaScript for its check that you're not a bot. If you'd rather not turn it on, email hello@deaftly.com instead.</p></noscript>
+
+<form class="feedback-form" action="{{ engage.testers }}" method="post">
+<input type="hidden" name="product" value="deaftly">
+
+<label for="googleEmail">Your Google account email address</label>
+<input id="googleEmail" name="googleEmail" type="email" maxlength="254" autocomplete="email" required aria-describedby="google-hint">
+<p id="google-hint" class="muted">The one you use for Google Play. We add it to the test so you can install Deaftly.</p>
+
+<label for="contactEmail">A different address for our emails (optional)</label>
+<input id="contactEmail" name="contactEmail" type="email" maxlength="254" autocomplete="off" aria-describedby="contact-hint">
+<p id="contact-hint" class="muted">Leave this empty to get them at your Google address.</p>
+
+<div class="trap" aria-hidden="true">
+<label for="hpx">Leave this empty</label>
+<input id="hpx" name="hpx" type="text" tabindex="-1" autocomplete="off">
+</div>
+
+<div class="cf-turnstile" data-sitekey="{{ engage.turnstileSiteKey }}"></div>
+
+<p>We only use your details to run the test, and we delete them when you leave or the test ends. See <a href="/privacy/#alpha-testing">privacy</a>.</p>
+
+<button class="button" type="submit">Sign up</button>
+</form>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</section>
