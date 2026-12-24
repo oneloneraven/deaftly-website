@@ -32,7 +32,7 @@ Deaftly keeps what you put into it on your device. We, the people who make Deaft
 
 ### Android backup
 
-If you've turned on Android backup, your device can copy your templates, settings and kept chats to your backup and restore them on a new device. That's a service you choose and control in your device's settings. Deaftly doesn't set it up or read it, and we can't see it. Kept chats can include anything you and the other person wrote, such as health details.
+If you've turned on Android backup, your device can copy your templates, settings and kept chats to your backup and restore them on a new device. That's a service you choose and control in your device's settings. Deaftly doesn't set it up or read it, and we can't see it. Android backup only includes Deaftly if your phone has a screen lock, because that's what encrypts it. On Android 8, Deaftly isn't backed up. Kept chats can include anything you and the other person wrote, such as health details.
 
 ### Camera
 
