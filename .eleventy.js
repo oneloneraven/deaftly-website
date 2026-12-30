@@ -24,6 +24,11 @@ function assetUrl(path) {
 export default function (config) {
   config.addPassthroughCopy({ static: "/" });
   config.addFilter("asset", assetUrl);
+  config.addShortcode(
+    "darkScreenshot",
+    (/** @type {string} */ name) =>
+      `<source srcset="${assetUrl(`/screenshots/${name}-dark.webp`)}" media="(prefers-color-scheme: dark)">`,
+  );
   config.addFilter("appData", (/** @type {{ version: string, downloadPath: string, publishedAt: string }} */ release) =>
     JSON.stringify({
       "@context": "https://schema.org",

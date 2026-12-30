@@ -28,6 +28,7 @@
   --on-accent: #ffffff;
   --highlight: #ffe15c;
   --on-highlight: #15151a;
+  --phone-frame: #15151a;
 
   --font-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --font-heading: "Bricolage Grotesque", system-ui, sans-serif;
@@ -52,6 +53,7 @@
     --accent-strong: #e0ccf4;
     --accent-soft: #33264a;
     --on-accent: #1e1030;
+    --phone-frame: #40404c;
   }
 }
 
@@ -112,6 +114,11 @@ p {
 img {
   max-width: 100%;
   height: auto;
+}
+
+.feature-tile picture,
+.tour-step picture {
+  display: contents;
 }
 
 a {
@@ -392,7 +399,7 @@ a:hover {
   width: min(100%, 15rem);
   margin-top: auto;
   height: auto;
-  border: 0.45rem solid #15151a;
+  border: 0.45rem solid var(--phone-frame);
   border-radius: 1.75rem;
   background: #15151a;
 }
@@ -800,7 +807,7 @@ code {
 .tour-step img {
   flex: 0 1 min(18rem, 100%);
   min-width: 0;
-  border: 0.6rem solid #15151a;
+  border: 0.6rem solid var(--phone-frame);
   border-radius: 2.25rem;
   background: #15151a;
 }
@@ -854,7 +861,7 @@ code {
   display: block;
   width: min(100%, 16rem);
   height: auto;
-  border: 0.45rem solid #15151a;
+  border: 0.45rem solid var(--phone-frame);
   border-radius: 1.75rem;
   background: #15151a;
 }
