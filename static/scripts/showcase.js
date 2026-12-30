@@ -17,7 +17,7 @@ if (video instanceof HTMLVideoElement && !video.canPlayType(FORMAT)) {
   toggle.addEventListener("click", () => (video.paused ? play() : video.pause()));
 
   // A browser picks a video's source once, so the one for the new width has to be loaded.
-  window.matchMedia("(min-width: 48rem)").addEventListener("change", () => {
+  window.matchMedia("(min-width: 30rem)").addEventListener("change", () => {
     const { currentTime, ended, paused } = video;
     video.load();
     if (ended) return;

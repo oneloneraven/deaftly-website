@@ -83,7 +83,7 @@ test("the video comes before the features, in a shape for each width, with its d
       source.getAttribute("media"),
     ]),
   ).toEqual([
-    ["/videos/deaftly-landscape.mp4", "(min-width: 48rem)"],
+    ["/videos/deaftly-landscape.mp4", "(min-width: 30rem)"],
     ["/videos/deaftly-vertical.mp4", null],
   ]);
   expect(video?.hasAttribute("autoplay")).toBe(false);
