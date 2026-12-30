@@ -374,7 +374,6 @@ a:hover {
 .showcase {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 1rem;
   padding-bottom: 2.5rem;
 }
@@ -405,19 +404,50 @@ a:hover {
   object-fit: cover;
 }
 
-.showcase__description {
-  width: min(100%, 44rem);
-}
-
-.showcase__description summary {
-  padding-block: 0.6rem;
-  color: var(--accent-strong);
-  font-weight: 700;
+/* The video is light in both themes, so what sits on it keeps the same colours. */
+.showcase__toggle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.showcase__description p {
-  margin: 0.5rem 0 0;
+.showcase__toggle:focus-visible {
+  outline: 4px solid #4e2f75;
+  outline-offset: -4px;
+}
+
+.showcase__toggle svg {
+  width: 5rem;
+  height: 5rem;
+  padding: 0.75rem;
+  border-radius: 50%;
+  background: rgb(78 47 117 / 90%);
+  fill: #ffffff;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.showcase__toggle:not([data-state="playing"]) svg,
+.showcase__toggle.is-awake:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+
+.showcase__toggle:not([data-state="paused"]) .showcase__play,
+.showcase__toggle:not([data-state="playing"]) .showcase__pause,
+.showcase__toggle:not([data-state="ended"]) .showcase__again {
+  display: none;
+}
+
+.showcase__description {
+  max-width: 44rem;
+  margin: 0;
   color: var(--ink-secondary);
 }
 

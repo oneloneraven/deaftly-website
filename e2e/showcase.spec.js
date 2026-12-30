@@ -21,12 +21,12 @@ describe("home page video", () => {
   it("plays once by itself, pauses, and can be played again @safari", async () => {
     await browser.url("/");
     const toggle = $("#showcase-toggle");
-    await toggle.scrollIntoView({ block: "end" });
+    await toggle.scrollIntoView({ block: "center" });
     await playing();
     expect((await video()).controls).toBe(false);
-    await expect(toggle).toHaveText("Pause video");
+    await expect(toggle).toHaveAttribute("aria-label", "Pause video");
     await toggle.click();
-    await expect(toggle).toHaveText("Play video");
+    await expect(toggle).toHaveAttribute("aria-label", "Play video");
     expect((await video()).paused).toBe(true);
 
     await browser.execute(() => {
@@ -34,10 +34,10 @@ describe("home page video", () => {
       element.currentTime = element.duration - 0.3;
     });
     await toggle.click();
-    await expect(toggle).toHaveText("Play again");
+    await expect(toggle).toHaveAttribute("aria-label", "Play again");
     expect((await video()).ended).toBe(true);
     await toggle.click();
-    await expect(toggle).toHaveText("Pause video");
+    await expect(toggle).toHaveAttribute("aria-label", "Pause video");
     expect((await video()).currentTime).toBeLessThan(5);
   });
 
@@ -49,7 +49,7 @@ describe("home page video", () => {
       if (!browser.isBidi) this.skip();
       await browser.setViewport({ width, height });
       await browser.url("/");
-      await $("#showcase-toggle").scrollIntoView({ block: "end" });
+      await $("#showcase-toggle").scrollIntoView({ block: "center" });
       await playing();
       expect((await video()).file).toBe(file);
     });
@@ -59,7 +59,7 @@ describe("home page video", () => {
     if (!browser.isBidi) this.skip();
     await browser.setViewport({ width: 375, height: 812 });
     await browser.url("/");
-    await $("#showcase-toggle").scrollIntoView({ block: "end" });
+    await $("#showcase-toggle").scrollIntoView({ block: "center" });
     await playing();
     await browser.execute(() => {
       document.getElementById("showcase-video").currentTime = 10;
@@ -71,6 +71,31 @@ describe("home page video", () => {
     });
   });
 
+  it("only starts once the whole video is in view", async function () {
+    if (!browser.isBidi) this.skip();
+    await browser.setViewport({ width: 1280, height: 720 });
+    await browser.url("/");
+    await browser.pause(1500);
+    expect((await video()).currentTime).toBe(0);
+    await $("#showcase-toggle").scrollIntoView({ block: "center" });
+    await playing();
+  });
+
+  it("shows its pause button under the mouse until the mouse rests", async function () {
+    if (!browser.isBidi) this.skip();
+    await browser.setViewport({ width: 1280, height: 800 });
+    await browser.url("/");
+    const toggle = $("#showcase-toggle");
+    await toggle.scrollIntoView({ block: "center" });
+    await playing();
+    const opacity = async () => Number((await toggle.$("svg").getCSSProperty("opacity")).value);
+    await browser.waitUntil(async () => (await opacity()) === 0, { timeoutMsg: "It covered the playing video" });
+    await toggle.moveTo({ xOffset: 100, yOffset: 50 });
+    await toggle.moveTo({ xOffset: 120, yOffset: 60 });
+    await browser.waitUntil(async () => (await opacity()) === 1, { timeoutMsg: "The mouse didn't show it" });
+    await browser.waitUntil(async () => (await opacity()) === 0, { timeoutMsg: "It stayed under a resting mouse" });
+  });
+
   it("waits to be asked when animations are off", async function () {
     if (!browser.isBidi) this.skip();
     await browser.addInitScript(() => {
@@ -80,10 +105,10 @@ describe("home page video", () => {
     });
     await browser.url("/");
     const toggle = $("#showcase-toggle");
-    await toggle.scrollIntoView({ block: "end" });
+    await toggle.scrollIntoView({ block: "center" });
     await browser.pause(1500);
     expect((await video()).currentTime).toBe(0);
-    await expect(toggle).toHaveText("Play video");
+    await expect(toggle).toHaveAttribute("aria-label", "Play video");
     await toggle.click();
     await playing();
   });
@@ -97,6 +122,6 @@ describe("home page video", () => {
     await expect($("#showcase-video")).not.toBeDisplayed();
     await expect($("#showcase-toggle")).not.toBeDisplayed();
     await expect($(".showcase img")).toBeDisplayed();
-    await expect($(".showcase summary")).toBeDisplayed();
+    await expect($("#showcase-description")).not.toHaveElementClass("visually-hidden");
   });
 });
