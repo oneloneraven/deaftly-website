@@ -1,0 +1,90 @@
+import { $, browser, expect } from "@wdio/globals";
+
+const video = () =>
+  browser.execute(() => {
+    const { paused, ended, currentTime, currentSrc, controls, videoWidth, videoHeight } =
+      document.getElementById("showcase-video");
+    return {
+      paused,
+      ended,
+      currentTime,
+      file: new URL(currentSrc || "about:blank").pathname,
+      controls,
+      videoWidth,
+      videoHeight,
+    };
+  });
+const playing = () =>
+  browser.waitUntil(async () => (await video()).currentTime > 0.2, { timeoutMsg: "It never played" });
+
+describe("home page video", () => {
+  it("plays once by itself, pauses, and can be played again @safari", async () => {
+    await browser.url("/");
+    const toggle = $("#showcase-toggle");
+    await toggle.scrollIntoView({ block: "end" });
+    await playing();
+    expect((await video()).controls).toBe(false);
+    await expect(toggle).toHaveText("Pause video");
+    await toggle.click();
+    await expect(toggle).toHaveText("Play video");
+    expect((await video()).paused).toBe(true);
+
+    await browser.execute(() => {
+      const element = document.getElementById("showcase-video");
+      element.currentTime = element.duration - 0.3;
+    });
+    await toggle.click();
+    await expect(toggle).toHaveText("Play again");
+    expect((await video()).ended).toBe(true);
+    await toggle.click();
+    await expect(toggle).toHaveText("Pause video");
+    expect((await video()).currentTime).toBeLessThan(5);
+  });
+
+  for (const [width, height, file] of [
+    [375, 812, "/videos/deaftly-vertical.mp4"],
+    [1280, 800, "/videos/deaftly-landscape.mp4"],
+  ]) {
+    it(`shows ${file} at ${width}px wide`, async function () {
+      if (!browser.isBidi) this.skip();
+      await browser.setViewport({ width, height });
+      await browser.url("/");
+      await $("#showcase-toggle").scrollIntoView({ block: "end" });
+      await playing();
+      expect((await video()).file).toBe(file);
+    });
+  }
+
+  it("keeps its place when the screen turns to the other shape", async function () {
+    if (!browser.isBidi) this.skip();
+    await browser.setViewport({ width: 375, height: 812 });
+    await browser.url("/");
+    await $("#showcase-toggle").scrollIntoView({ block: "end" });
+    await playing();
+    await browser.execute(() => {
+      document.getElementById("showcase-video").currentTime = 10;
+    });
+    await browser.setViewport({ width: 1280, height: 800 });
+    await browser.waitUntil(async () => {
+      const { file, currentTime, paused } = await video();
+      return file === "/videos/deaftly-landscape.mp4" && currentTime > 9 && !paused;
+    });
+  });
+
+  it("waits to be asked when animations are off", async function () {
+    if (!browser.isBidi) this.skip();
+    await browser.addInitScript(() => {
+      const original = window.matchMedia.bind(window);
+      window.matchMedia = query =>
+        query.includes("prefers-reduced-motion") ? /** @type {MediaQueryList} */ ({ matches: true }) : original(query);
+    });
+    await browser.url("/");
+    const toggle = $("#showcase-toggle");
+    await toggle.scrollIntoView({ block: "end" });
+    await browser.pause(1500);
+    expect((await video()).currentTime).toBe(0);
+    await expect(toggle).toHaveText("Play video");
+    await toggle.click();
+    await playing();
+  });
+});

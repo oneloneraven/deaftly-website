@@ -72,3 +72,22 @@ test("no page makes a claim the project can't stand behind", async () => {
     expect(body, url).not.toMatch(/\[[A-Z][^\]]*(TBC|TBD)[^\]]*\]/);
   }
 });
+
+test("the video comes before the features, in a shape for each width, with its description", async () => {
+  const doc = await page("/");
+  expect(doc.querySelector(".showcase + .hero-features")).not.toBeNull();
+  const video = doc.querySelector("#showcase-video");
+  expect(
+    [...(video?.querySelectorAll("source") ?? [])].map(source => [
+      source.getAttribute("src")?.split("?")[0],
+      source.getAttribute("media"),
+    ]),
+  ).toEqual([
+    ["/videos/deaftly-landscape.mp4", "(min-width: 48rem)"],
+    ["/videos/deaftly-vertical.mp4", null],
+  ]);
+  expect(video?.hasAttribute("autoplay")).toBe(false);
+  expect(video?.hasAttribute("controls")).toBe(true);
+  const described = doc.getElementById(video?.getAttribute("aria-describedby") ?? "");
+  expect(text(described)).toMatch(/^A 30-second video with no sound\./);
+});
