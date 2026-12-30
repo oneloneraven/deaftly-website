@@ -67,7 +67,7 @@ describe("home page video", () => {
     await browser.setViewport({ width: 1280, height: 800 });
     await browser.waitUntil(async () => {
       const { file, currentTime, paused } = await video();
-      return file === "/videos/deaftly-landscape.mp4" && currentTime > 9 && !paused;
+      return file === "/videos/deaftly-landscape.mp4" && currentTime > 10.2 && !paused;
     });
   });
 
