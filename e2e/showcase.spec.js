@@ -87,4 +87,16 @@ describe("home page video", () => {
     await toggle.click();
     await playing();
   });
+
+  it("shows only the still and the description when the browser can't play the format", async function () {
+    if (!browser.isBidi) this.skip();
+    await browser.addInitScript(() => {
+      HTMLMediaElement.prototype.canPlayType = () => "";
+    });
+    await browser.url("/");
+    await expect($("#showcase-video")).not.toBeDisplayed();
+    await expect($("#showcase-toggle")).not.toBeDisplayed();
+    await expect($(".showcase img")).toBeDisplayed();
+    await expect($(".showcase summary")).toBeDisplayed();
+  });
 });

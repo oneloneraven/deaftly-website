@@ -1,7 +1,12 @@
 const video = document.getElementById("showcase-video");
 const toggle = document.getElementById("showcase-toggle");
+// The profile and level both videos are encoded with.
+const FORMAT = 'video/mp4; codecs="avc1.64001F"';
 
-if (video instanceof HTMLVideoElement && toggle) {
+if (video instanceof HTMLVideoElement && !video.canPlayType(FORMAT)) {
+  // Firefox on Linux may have no H.264 decoder. The still behind the video and its description stay.
+  video.hidden = true;
+} else if (video instanceof HTMLVideoElement && toggle) {
   // The browser can refuse to play, as iPhones do in Low Power Mode; the button then still says Play.
   const play = () => video.play().catch(() => {});
   const label = () => {

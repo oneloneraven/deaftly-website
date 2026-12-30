@@ -371,6 +371,10 @@ a:hover {
   padding-bottom: 2.5rem;
 }
 
+.showcase [hidden] {
+  display: none;
+}
+
 .showcase__frame {
   position: relative;
   width: min(100%, 22rem, 75svh * 9 / 16);
