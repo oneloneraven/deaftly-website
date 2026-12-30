@@ -11,6 +11,28 @@ description: Deaftly helps deaf people communicate with hearing people. Show a m
 </div>
 </section>
 
+<section class="wrap showcase" aria-label="Video of Deaftly">
+<div class="showcase__frame">
+<picture>
+<source srcset="{{ "/videos/deaftly-landscape-start.webp" | asset }}" media="(min-width: 30rem)">
+<img src="{{ "/videos/deaftly-vertical-start.webp" | asset }}" alt="">
+</picture>
+<video id="showcase-video" aria-label="Deaftly in 30 seconds" aria-describedby="showcase-description" controls muted playsinline preload="none">
+<source src="{{ "/videos/deaftly-landscape.mp4" | asset }}" type="video/mp4" media="(min-width: 30rem)">
+<source src="{{ "/videos/deaftly-vertical.mp4" | asset }}" type="video/mp4">
+</video>
+<button class="showcase__toggle" id="showcase-toggle" type="button" aria-label="Play video" data-state="paused" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path class="showcase__play" d="M9 6.5v11l9-5.5z"/>
+<path class="showcase__pause" d="M7.5 6.5h3v11h-3zm6 0h3v11h-3z"/>
+<path class="showcase__again" d="M12 6V3L7.5 7l4.5 4V8a4.5 4.5 0 1 1-4.5 4.5h-2A6.5 6.5 0 1 0 12 6z"/>
+</svg>
+</button>
+</div>
+<p class="showcase__description visually-hidden" id="showcase-description">A 30-second video with no sound. A phone shows “Hi! I'm deaf and I use Deaftly...” in large text. Someone types “Could I have a table for two by the window, please?”, taps Show, and the message fills the screen. Next, Deaftly transcribes a waiter's words as they speak. Then a message is typed at the bottom of the screen while it appears upside down at the top, and the phone turns round to show it the right way up for the person opposite. Two people take turns typing about a food allergy, tap a switch and pass the phone over. Last, a ready-made message for ordering food opens, the camera reads a menu, and “Pasta arrabbiata” is added to the message. The words on screen are: Communicate with hearing people quickly and easily. Type it. Hold it up. Transcribe live without internet. They read along as you type. Take turns on one device. Everyday messages, ready to go. No ads, no paywalls, no selling your data. Deaftly is free. Find out more at deaftly.com. By One Lone Raven.</p>
+<script src="{{ "/scripts/showcase.js" | asset }}" defer></script>
+</section>
+
 <section class="wrap hero-features" aria-label="What Deaftly does">
 <a class="feature-tile" href="/tour/#type-and-show">
 <h2>Start typing</h2>

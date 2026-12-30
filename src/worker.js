@@ -1,5 +1,6 @@
 import { downloadPoint, isBot } from "./count.js";
 import { withErrorBoundary } from "./lib/log.js";
+import { withRange } from "./range.js";
 
 const DOWNLOAD = /^\/download\/apk\/(\d{1,4}\.\d{1,4}\.\d{1,4})$/;
 
@@ -91,7 +92,8 @@ async function handle(request, env) {
       },
     );
   }
-  return page(env, await env.ASSETS.fetch(request), pathname);
+  const asset = await env.ASSETS.fetch(request);
+  return pathname.startsWith("/videos/") ? withRange(request, asset) : page(env, asset, pathname);
 }
 
 export default {

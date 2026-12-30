@@ -78,6 +78,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/setup-node-pnpm
+      - name: Install the H.264 decoder Firefox needs to play the home page video
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libavcodec62
       - run: pnpm test:e2e
         env:
           DEAFTLY_RELEASES_FIXTURE: test/fixtures/releases.json
