@@ -44,7 +44,8 @@ if (video instanceof HTMLVideoElement && !video.canPlayType(FORMAT)) {
 
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const seen = new IntersectionObserver(
-      ([{ boundingClientRect, intersectionRect, rootBounds }]) => {
+      entries => {
+        const { boundingClientRect, intersectionRect, rootBounds } = entries[entries.length - 1];
         // A phone on its side is shorter than the video, so there it has to fill the screen instead.
         const most = Math.min(boundingClientRect.height, rootBounds?.height ?? Infinity);
         if (intersectionRect.height < 0.98 * most) return;
