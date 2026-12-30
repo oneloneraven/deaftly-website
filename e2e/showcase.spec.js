@@ -16,6 +16,12 @@ const video = () =>
   });
 const playing = () =>
   browser.waitUntil(async () => (await video()).currentTime > 0.2, { timeoutMsg: "It never played" });
+// Firefox can stall when a page is replaced just as its video changes shape, so the resize happens on a blank one.
+const openAt = async (/** @type {{ width: number, height: number }} */ size) => {
+  await browser.url("about:blank");
+  await browser.setViewport(size);
+  await browser.url("/");
+};
 
 describe("home page video", () => {
   it("plays once by itself, pauses, and can be played again @safari", async () => {
@@ -47,8 +53,7 @@ describe("home page video", () => {
   ]) {
     it(`shows ${file} at ${width}px wide`, async function () {
       if (!browser.isBidi) this.skip();
-      await browser.setViewport({ width, height });
-      await browser.url("/");
+      await openAt({ width, height });
       await $("#showcase-toggle").scrollIntoView({ block: "center" });
       await playing();
       expect((await video()).file).toBe(file);
@@ -57,8 +62,7 @@ describe("home page video", () => {
 
   it("keeps its place when the screen turns to the other shape", async function () {
     if (!browser.isBidi) this.skip();
-    await browser.setViewport({ width: 375, height: 812 });
-    await browser.url("/");
+    await openAt({ width: 375, height: 812 });
     await $("#showcase-toggle").scrollIntoView({ block: "center" });
     await playing();
     await browser.execute(() => {
@@ -73,8 +77,7 @@ describe("home page video", () => {
 
   it("only starts once the whole video is in view", async function () {
     if (!browser.isBidi) this.skip();
-    await browser.setViewport({ width: 1280, height: 720 });
-    await browser.url("/");
+    await openAt({ width: 1280, height: 720 });
     await browser.pause(1500);
     expect((await video()).currentTime).toBe(0);
     await $("#showcase-toggle").scrollIntoView({ block: "center" });
@@ -83,8 +86,7 @@ describe("home page video", () => {
 
   it("shows its pause button under the mouse until the mouse rests", async function () {
     if (!browser.isBidi) this.skip();
-    await browser.setViewport({ width: 1280, height: 800 });
-    await browser.url("/");
+    await openAt({ width: 1280, height: 800 });
     const toggle = $("#showcase-toggle");
     await toggle.scrollIntoView({ block: "center" });
     await playing();
