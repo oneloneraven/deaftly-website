@@ -20,7 +20,10 @@ Medicine names are long and easy to get wrong. Make your own template with a gap
 > Can you tell me how to take **flucloxacillin**? To reply, please **type here**.
 
 <figure class="situation__screen">
+<picture>
+{% darkScreenshot "pharmacy-camera" %}
 <img src="{{ "/screenshots/pharmacy-camera.webp" | asset }}" width="390" height="600" loading="lazy" alt="The camera pointed at a pharmacy label for Layla Hassan, with the line Flucloxacillin 500mg Capsules selected and shown in the Selected text box.">
+</picture>
 <figcaption>Reading a medicine name off a pharmacy label.</figcaption>
 </figure>
 
