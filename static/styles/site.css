@@ -29,8 +29,8 @@
   --highlight: #ffe15c;
   --on-highlight: #15151a;
   --phone-frame:
-    inset 0 0 0 1px #43296a, inset 0 0 0 2px #6a4596, inset 0 0 0 3px #9a78c9, inset 0 0 0 4px #bb9ce2,
-    inset 0 0 0 5px #9270c2, inset 0 0 0 6px #64428f, inset 0 0 0 7px #3d2560, 0 18px 34px -10px rgb(20 10 32 / 35%);
+    inset 0 0 0 1px #4e2f75, inset 0 0 0 2px #8f6cc0, inset 0 0 0 3px #bb9ce2, inset 0 0 0 4px #8460b5,
+    inset 0 0 0 5px #43296a, 0 18px 34px -10px rgb(20 10 32 / 35%);
 
   --font-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --font-heading: "Bricolage Grotesque", system-ui, sans-serif;
@@ -400,7 +400,7 @@ a:hover {
   width: min(100%, 15rem);
   margin-top: auto;
   height: auto;
-  padding: 7px;
+  padding: 5px;
   border-radius: 1.75rem;
   box-shadow: var(--phone-frame);
 }
@@ -808,7 +808,7 @@ code {
 .tour-step img {
   flex: 0 1 min(18rem, 100%);
   min-width: 0;
-  padding: 7px;
+  padding: 5px;
   border-radius: 2.25rem;
   box-shadow: var(--phone-frame);
 }
@@ -862,7 +862,7 @@ code {
   display: block;
   width: min(100%, 16rem);
   height: auto;
-  padding: 7px;
+  padding: 5px;
   border-radius: 1.75rem;
   box-shadow: var(--phone-frame);
 }
