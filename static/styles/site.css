@@ -1010,7 +1010,6 @@ code {
   font-size: 1rem;
 }
 
-.situation blockquote,
 .articles-intro {
   max-width: 38em;
   margin-block: 0 2.5rem;
@@ -1019,6 +1018,7 @@ code {
   color: var(--ink-secondary);
 }
 
+.situation blockquote,
 .article blockquote {
   margin: 1.5rem 0;
   padding: 1.25rem 1.5rem;
