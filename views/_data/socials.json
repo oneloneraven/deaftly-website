@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Instagram",
+    "url": "https://www.instagram.com/deaftly/",
+    "logo": "/social/instagram.svg",
+    "darkLogo": "/social/instagram-dark.svg"
+  },
+  {
+    "name": "Threads",
+    "url": "https://www.threads.com/@deaftly",
+    "logo": "/social/threads.svg",
+    "darkLogo": "/social/threads-dark.svg"
+  },
+  {
+    "name": "Facebook",
+    "url": "https://www.facebook.com/deaftlyapp",
+    "logo": "/social/facebook.svg",
+    "darkLogo": "/social/facebook-dark.svg"
+  }
+]

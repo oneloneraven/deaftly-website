@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import footnotes from "markdown-it-footnote";
 
 /** @type {Map<string, string>} */
 const hashes = new Map();
@@ -20,10 +21,29 @@ function assetUrl(path) {
   return `${path}?v=${hashes.get(path)}`;
 }
 
+/**
+ * Footnotes whose links and section are named for screen readers.
+ * @param {import("markdown-it").default} markdown
+ */
+function accessibleFootnotes(markdown) {
+  markdown.use(footnotes);
+  const { rules } = markdown.renderer;
+  const { footnote_caption: caption, footnote_anchor: backLink } = rules;
+  rules.footnote_caption = (...args) => `<span class="visually-hidden">Footnote </span>${caption?.(...args)}`;
+  rules.footnote_anchor = (...args) => `${backLink?.(...args)}`.replace("<a ", '<a aria-label="Back to text" ');
+  rules.footnote_block_open = () => '<section class="footnotes" aria-label="Footnotes">\n<ol>\n';
+}
+
 /** @param {import("@11ty/eleventy").UserConfig} config */
 export default function (config) {
   config.addPassthroughCopy({ static: "/" });
   config.addFilter("asset", assetUrl);
+  config.amendLibrary("md", accessibleFootnotes);
+  config.addShortcode(
+    "darkScreenshot",
+    (/** @type {string} */ name) =>
+      `<source srcset="${assetUrl(`/screenshots/${name}-dark.webp`)}" media="(prefers-color-scheme: dark)">`,
+  );
   config.addFilter("appData", (/** @type {{ version: string, downloadPath: string, publishedAt: string }} */ release) =>
     JSON.stringify({
       "@context": "https://schema.org",

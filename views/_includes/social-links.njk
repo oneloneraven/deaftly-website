@@ -1,0 +1,5 @@
+<ul class="social-links">
+{% for social in socials %}<li><a class="social-link" href="{{ social.url }}">
+<picture><source media="(prefers-color-scheme: dark)" srcset="{{ social.darkLogo | asset }}"><img class="social-link__icon" src="{{ social.logo | asset }}" width="24" height="24" alt=""></picture>
+{{ social.name }}</a></li>
+{% endfor %}</ul>

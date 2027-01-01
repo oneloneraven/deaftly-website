@@ -1,7 +1,7 @@
 ---
 layout: base.njk
 title: Tour of the app
-description: "A tour of Deaftly's screens and features, following an evening out: Face to face at the door, Type & show at the front desk, Listen for me as the host replies, ordering with a template and the camera, and Side by side with the waiter."
+description: "A tour of Deaftly's screens and features, following an evening out: Face to face at the door, Type & show at the front desk, Transcribe as the host replies, ordering with a template and the camera, and Side by side with the waiter."
 ---
 <div class="wrap section section--tight">
 <h1>A tour of Deaftly</h1>
@@ -10,7 +10,10 @@ description: "A tour of Deaftly's screens and features, following an evening out
 
 <div class="wrap tour">
 <section id="home-screen" class="tour-step">
-<img src="{{ "/screenshots/hub.webp" | asset }}" width="390" height="600" loading="lazy" alt="The Deaftly home screen, with Start typing and Use a template under Show, and Face to face and Side by side under Chat, each with an information button.">
+<picture>
+{% darkScreenshot "hub" %}
+<img src="{{ "/screenshots/hub.webp" | asset }}" width="390" height="600" loading="lazy" alt="The Deaftly home screen, with Start typing and Templates under Show, and Face to face, Side by side and Transcribe under Chat, each with a question mark button for its information.">
+</picture>
 <div>
 <p class="eyebrow">The home screen</p>
 <h2>Before you go</h2>
@@ -19,7 +22,10 @@ description: "A tour of Deaftly's screens and features, following an evening out
 </section>
 
 <section id="face-to-face" class="tour-step">
+<picture>
+{% darkScreenshot "face-to-face" %}
 <img src="{{ "/screenshots/face-to-face.webp" | asset }}" width="390" height="600" loading="lazy" alt="Face to face. At the top, upside down for the driver, the words Hi! I'm deaf, so I'll type. My name is Ellie Thompson. Do you need me to sign. At the bottom, the same words in the typing field.">
+</picture>
 <div>
 <p class="eyebrow">Face to face</p>
 <h2>At the door</h2>
@@ -28,7 +34,10 @@ description: "A tour of Deaftly's screens and features, following an evening out
 </section>
 
 <section id="type-and-show" class="tour-step">
+<picture>
+{% darkScreenshot "type-and-show" %}
 <img src="{{ "/screenshots/type-and-show.webp" | asset }}" width="390" height="600" loading="lazy" alt="Type and show with the message: Could I have a table for two by the window, please? A Show button sits below.">
+</picture>
 <div>
 <p class="eyebrow">Type &amp; show</p>
 <h2>At the front desk</h2>
@@ -37,26 +46,35 @@ description: "A tour of Deaftly's screens and features, following an evening out
 </section>
 
 <section id="show" class="tour-step">
-<img src="{{ "/screenshots/show.webp" | asset }}" width="390" height="600" loading="lazy" alt="The table for two message filling the screen in very large text, with a Continue as chat button below.">
+<picture>
+{% darkScreenshot "show" %}
+<img src="{{ "/screenshots/show.webp" | asset }}" width="390" height="600" loading="lazy" alt="The table for two message filling the screen in very large text, with a Continue side by side button below.">
+</picture>
 <div>
 <p class="eyebrow">Show</p>
 <h2>Hold it up</h2>
-<p>Tap Show and your message fills the screen in large, clear text the host can read from across the desk. In a dim room, switch to white on black or yellow on black. If they want to reply, tap Continue as chat.</p>
+<p>Tap Show and your message fills the screen in large, clear text the host can read from across the desk. In a dim room, switch to white on black or yellow on black. If they want to reply, tap Continue side by side.</p>
 </div>
 </section>
 
 
-<section id="listen-for-me" class="tour-step">
-<img src="{{ "/screenshots/listen.webp" | asset }}" width="390" height="600" loading="lazy" alt="Listen for me. At the top, upside down for the host, the words I'm deaf. Please speak and I'll read what you say here. Below, what the host said: Hi, welcome in. A table for two by the window? Of course. Follow me, it's just over here. A live line reads Can I get you any drinks while. A Continue side by side button sits at the bottom.">
+<section id="transcribe" class="tour-step">
+<picture>
+{% darkScreenshot "transcribe" %}
+<img src="{{ "/screenshots/transcribe.webp" | asset }}" width="390" height="600" loading="lazy" alt="Transcribe. At the top, upside down for the host, the words Please speak clearly and I'll read what you say above. Below, what the host said: “Hi welcome in a table for two by the window”, then “Of course follow me it's just over here”. A live line reads “Can I get you any drinks while”. A Continue side by side button sits at the bottom.">
+</picture>
 <div>
-<p class="eyebrow">Listen for me</p>
+<p class="eyebrow">Transcribe</p>
 <h2>The host replies</h2>
-<p>The host reads your message and starts talking. Open Listen for me: the message at the top faces them and asks them to speak, and their words appear on your screen as they talk. It all happens on your device, and the audio isn't kept. Pause whenever you like, or tap Continue side by side if you want to reply, and what they said comes with you.</p>
+<p>The host reads your message and starts talking. Open Transcribe: the message at the top faces them and asks them to speak, and their words appear on your screen as they talk. It all happens on your device, and the audio isn't kept. Pause whenever you like, or tap Continue side by side if you want to reply, and what they said comes with you.</p>
 </div>
 </section>
 
 <section id="templates" class="tour-step">
+<picture>
+{% darkScreenshot "fill" %}
 <img src="{{ "/screenshots/fill.webp" | asset }}" width="390" height="600" loading="lazy" alt="The Order food template with Pasta arrabbiata filled in as the dish, and a Show button below.">
+</picture>
 <div>
 <p class="eyebrow">Templates</p>
 <h2>Ordering</h2>
@@ -65,7 +83,10 @@ description: "A tour of Deaftly's screens and features, following an evening out
 </section>
 
 <section id="camera" class="tour-step">
+<picture>
+{% darkScreenshot "camera" %}
 <img src="{{ "/screenshots/camera.webp" | asset }}" width="390" height="600" loading="lazy" alt="The camera pointed at a printed Italian menu, with a box around each dish name and Pasta arrabbiata selected. An Add to message button is below.">
+</picture>
 <div>
 <p class="eyebrow">Read text with the camera</p>
 <h2>Straight off the menu</h2>
@@ -74,11 +95,14 @@ description: "A tour of Deaftly's screens and features, following an evening out
 </section>
 
 <section id="side-by-side" class="tour-step">
-<img src="{{ "/screenshots/side-by-side.webp" | asset }}" width="390" height="600" loading="lazy" alt="Side by side chat between Me and the waiter in two colours. Me: Hi! I'm deaf. Could I have Pasta arrabbiata please? If you have a question, please type it here. The waiter asks: Sure! Do you have any allergies? Me: Yes, I'm allergic to peanuts. The waiter: Got it, thanks. I'll make sure the kitchen is aware. A switch shows it's the waiter's turn, with a microphone button beside the text box.">
+<picture>
+{% darkScreenshot "side-by-side" %}
+<img src="{{ "/screenshots/side-by-side.webp" | asset }}" width="390" height="600" loading="lazy" alt="Side by side chat between Me and the waiter, each name on a label in their own colour. Me: Hi! I'm deaf. Could I have Pasta arrabbiata please? If you have a question, please type it here. The waiter asks: Sure! Do you have any allergies? Me: Yes, I'm allergic to peanuts. The waiter: Got it, thanks. I'll make sure the kitchen is aware. A switch shows it's the waiter's turn, with a microphone button beside the text box.">
+</picture>
 <div>
 <p class="eyebrow">Side by side</p>
 <h2>Questions from the waiter</h2>
-<p>The waiter reads your order and wants to check something, so you tap Continue as chat and pass it to them. Side by side lays the conversation out like a script, one colour each, with a clear prompt showing them where to type.</p>
+<p>The waiter reads your order and wants to check something, so you tap Continue side by side and pass it to them. Side by side lays the conversation out like a script, one colour each, with a clear prompt showing them where to type.</p>
 <blockquote class="tour-script">
 <p><strong>Me:</strong> Hi! I'm deaf. Could I have Pasta arrabbiata please? If you have a question, please type it here.</p>
 <p><strong>Waiter:</strong> Sure! Do you have any allergies?</p>
@@ -91,11 +115,14 @@ description: "A tour of Deaftly's screens and features, following an evening out
 </section>
 
 <section id="settings" class="tour-step">
-<img src="{{ "/screenshots/settings.webp" | asset }}" width="390" height="600" loading="lazy" alt="The settings screen, with First name Keisha and Last name Grant filled in, Use my first name in chats ticked, chat colours and appearance.">
+<picture>
+{% darkScreenshot "settings" %}
+<img src="{{ "/screenshots/settings.webp" | asset }}" width="390" height="600" loading="lazy" alt="The Settings screen, with Templates, Chat, Show, Transcribe and Appearance sections.">
+</picture>
 <div>
 <p class="eyebrow">Settings</p>
 <h2>Make it yours</h2>
-<p>Add your first and last name once and Deaftly fills them into templates like Check in, so you don't type your name every time. Your names stay on your device. Set your name and colour for chats, choose light, dark or system appearance, pick the colours Show starts in, and bring back any built-in templates you've deleted.</p>
+<p>Add your first and last name once and Deaftly fills them into templates like Check in, so you don't type your name every time. Set your name and colour for chats, choose light, dark or system appearance, pick the colours Show starts in, and bring back any built-in templates you've deleted.</p>
 </div>
 </section>
 

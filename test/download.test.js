@@ -5,7 +5,7 @@ import { page } from "./helpers/build.js";
 const text = (/** @type {Element | null | undefined} */ element) => element?.textContent?.replace(/\s+/g, " ").trim();
 const fixture = JSON.parse(readFileSync("test/fixtures/releases.json", "utf8"));
 
-test("three ways to install, with the stores coming soon", async () => {
+test("three ways to install, with Google Play in early testing and iPhone coming soon", async () => {
   const doc = await page("/download/");
   const cards = [...doc.querySelectorAll(".install-card")].map(card => [
     text(card.querySelector("h2")),
@@ -13,9 +13,10 @@ test("three ways to install, with the stores coming soon", async () => {
   ]);
   expect(cards).toEqual([
     ["Direct download", "Available now"],
-    ["Google Play", "Coming soon"],
+    ["Google Play", "Early testing"],
     ["iPhone", "Coming soon"],
   ]);
+  expect(text(doc.querySelector('.install-card a[href="/alpha/"]'))).toBe("Become an alpha tester");
 });
 
 test("the download button points at the latest APK, with its version and size beside it", async () => {

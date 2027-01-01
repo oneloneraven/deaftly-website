@@ -1,10 +1,10 @@
 ---
-title: "Part II: Squiggle Whack-a-mole"
+title: "Building Transcribe, Part II: Squiggle Whack-a-mole"
 description: "What we tried to catch and correct Transcribe's mistakes: marking words that may be wrong, suggestions, very small language models and sentence context."
 author: "Nix Crabtree, Founder"
 ---
 
-# Part II: Squiggle Whack-a-mole
+# Building Transcribe, Part&nbsp;II: Squiggle Whack-a-mole
 
 ## Abstract
 

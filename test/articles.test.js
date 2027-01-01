@@ -19,8 +19,15 @@ test("each article sits in the help layout and is marked current in the menu", a
   for (const { url } of articles) {
     const doc = await page(url);
     expect(doc.querySelectorAll("h1").length, url).toBe(1);
-    expect(doc.querySelector(".help .help__content.article"), url).not.toBeNull();
+    expect(doc.querySelector(".help .help__content .article"), url).not.toBeNull();
     expect(doc.querySelector('nav[aria-label="Articles"] a[aria-current="page"]')?.getAttribute("href"), url).toBe(url);
+  }
+});
+
+test("each article opens with what Articles are", async () => {
+  for (const { url } of articles) {
+    const intro = (await page(url)).querySelector(".help__content > .articles-intro:first-child");
+    expect(intro?.textContent, url).toMatch(/^Get deeper into Deaftly with Articles\./);
   }
 });
 
