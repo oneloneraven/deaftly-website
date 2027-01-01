@@ -269,10 +269,10 @@ a:hover {
 }
 
 .social-link__icon {
-  flex: none;
+  display: block;
   width: 1.5rem;
   height: 1.5rem;
-  fill: var(--ink);
+  object-fit: contain;
 }
 
 .follow {
