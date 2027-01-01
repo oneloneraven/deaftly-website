@@ -173,7 +173,7 @@ All rows used 2.0 seconds of silence after each clip, except Nemotron, which was
 - Moving the same model to sherpa-onnx gained nothing, and its int8 files were larger than ours.
 - Kroko was more accurate than the shipped model in every column and half the size, but showed the first words of a message a median of 1.90 seconds after speech began, against 1.13 seconds. This increased lag and the unsettled status of its licence discounted it.
 - Nemotron was the most accurate by a clear margin, but 662 MB. NeMo at 480 ms was ahead on clean speech (2.0% against 4.1%) and across all noise (4.0% against 5.0%), and level in café noise. NeMo at 80 ms was worse than the shipped model in noise. VCTK is part of Nemotron's training data, so its figures may be flattered.
-- NVIDIA is not on the BDS lists, however The American Friends Service Committee (a group that won the Nobel Peace Prize in 1947 partly for its work rescuing and providing relief to Jews during the Holocaust) lists it as a supplier to the Israeli military and its significant investment in R+D centres in Israel is a matter of public record. There was no doubt that any gain over what we already had could not justify that.
+- NVIDIA is not on the BDS lists, however The American Friends Service Committee (a Quaker organisation that shared the 1947 Nobel Peace Prize [for its relief work and its help for refugees](https://encyclopedia.ushmm.org/content/en/article/quakers), including Jews fleeing the Nazis) lists it as a supplier to the Israeli military and its significant investment in R+D centres in Israel is a matter of public record. There was no doubt that any gain over what we already had could not justify that.
 
 Result: No change was made.
 
