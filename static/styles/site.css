@@ -1314,3 +1314,14 @@ main :is(p, li, dt, dd, label, legend) {
   fill: var(--surface);
   stroke: var(--accent);
 }
+
+.footnote-ref {
+  line-height: 0;
+}
+
+.footnotes {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-secondary);
+}
