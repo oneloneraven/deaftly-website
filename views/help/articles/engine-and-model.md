@@ -1,10 +1,10 @@
 ---
-title: "Part I: The Engine and Model"
+title: "Building Transcribe, Part I: The Engine and Model"
 description: "How Deaftly's on-device transcription was built and tested: choosing a speech engine and model, and how accurate it is on a phone."
 author: "Nix Crabtree, Founder"
 ---
 
-# Part I: The Engine and Model
+# Building Transcribe, Part&nbsp;I: The Engine and Model
 
 By {{ author }}. January 2027.
 

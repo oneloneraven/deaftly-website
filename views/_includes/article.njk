@@ -3,8 +3,11 @@ layout: base.njk
 ---
 <div class="wrap help">
 {% include "help-menu.njk" %}
-<article class="help__content prose article">
+<div class="help__content">
+<p class="articles-intro"><strong>Get deeper into Deaftly with Articles.</strong> Technical, behind the scenes, and op-ed pieces from the people who make and shape the product.</p>
+<article class="prose article">
 {{ content | safe }}
 </article>
+</div>
 {% include "help-feedback.njk" %}
 </div>

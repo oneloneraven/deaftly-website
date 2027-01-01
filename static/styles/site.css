@@ -1011,6 +1011,14 @@ code {
 }
 
 .situation blockquote,
+.articles-intro {
+  max-width: 38em;
+  margin-block: 0 2.5rem;
+  padding-block-end: 1.5rem;
+  border-block-end: 1px solid var(--line);
+  color: var(--ink-secondary);
+}
+
 .article blockquote {
   margin: 1.5rem 0;
   padding: 1.25rem 1.5rem;
