@@ -51,7 +51,7 @@ A message ends after 2.0 seconds of silence following speech, after 2.4 seconds 
 
 Three more steps then change the text of a finished message:
 
-- **Correction.** A small model of our own looks at each place where a beam hypothesis differs from the text, by up to three words, and estimates the chance that changing it would remove an error. It makes the change when that chance is 0.625 or more. Its files total 433 KB, and it adds about 3 milliseconds to a message. Part II, which is still to come, will describe how it was built.
+- **Correction.** A small model of our own looks at each place where a beam hypothesis differs from the text, by up to three words, and estimates the chance that changing it would remove an error. It makes the change when that chance is 0.625 or more. Its files total 433 KB, and it adds about 3 milliseconds to a message. [Part II](/help/articles/squiggle-whack-a-mole/), Section 8, describes how it was built.
 - **Filler words.** Sounds like "um" and "er" are left out, unless the reader turns that off.
 - **Capitals.** Spelled-out initialisms are joined ("g c h q" becomes "GCHQ"), and words that SCOWL[^scowl] or our own list holds only with a capital get one.
 

@@ -7,6 +7,6 @@
   {
     "url": "/help/articles/squiggle-whack-a-mole/",
     "title": "Building Transcribe, Part\u00a0II: Squiggle Whack-a-mole",
-    "summary": "Everything we tried to catch and correct Transcribe's mistakes: marking, suggestions, small language models and sentence context."
+    "summary": "Everything we tried to catch and correct Transcribe's mistakes, and the small model of our own that made it into the app."
   }
 ]
