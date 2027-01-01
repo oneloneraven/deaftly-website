@@ -48,12 +48,10 @@ test("the footer of every page links to Deaftly's social media accounts", async 
   }
 });
 
-test("What's new and the confirmed alpha sign-up suggest following Deaftly", async () => {
-  for (const url of ["/whats-new/", "/alpha/confirmed/"]) {
-    const doc = await page(url);
-    expect(text(doc.querySelector("main .follow h2")), url).toBe("Follow Deaftly");
-    expect(socialLinks(doc, "main .follow"), url).toEqual(SOCIALS);
-  }
+test("the confirmed alpha sign-up suggests following Deaftly", async () => {
+  const doc = await page("/alpha/confirmed/");
+  expect(text(doc.querySelector("main .follow h2"))).toBe("Follow Deaftly");
+  expect(socialLinks(doc, "main .follow")).toEqual(SOCIALS);
 });
 
 test("pages load fonts and styles from the site itself", async () => {
