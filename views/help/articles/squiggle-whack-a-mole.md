@@ -399,4 +399,4 @@ This work stands on other people's open work: SCOWL and VarCon by Kevin Atkinson
 
 ## Data and code
 
-The test harness, scripts and raw results are in [Deaftly's source repository](https://github.com/oneloneraven/deaftly), so the figures here can be recomputed.
+The test harness, scripts and raw results are in [Deaftly's source repository](https://github.com/oneloneraven/deaftly), so most of the figures here can be recomputed.
