@@ -1,0 +1,5 @@
+<ul class="social-links">
+{% for social in socials %}<li><a class="social-link" href="{{ social.url }}">
+<svg class="social-link__icon" viewBox="0 0 24 24" aria-hidden="true">{% if social.name == "Facebook" %}<circle cx="12" cy="12" r="11" fill="#fff"/><path fill="#0866ff" d="{{ social.icon }}"/>{% else %}<path d="{{ social.icon }}"/>{% endif %}</svg>
+{{ social.name }}</a></li>
+{% endfor %}</ul>

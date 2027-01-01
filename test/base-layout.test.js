@@ -32,6 +32,30 @@ test("the footer lists every statement page, in order", async () => {
   expect(links).toEqual(["Help", "What's new", "Ethics and sustainability", "Privacy", "Feedback"]);
 });
 
+const SOCIALS = [
+  ["Instagram", "https://www.instagram.com/deaftly/"],
+  ["Threads", "https://www.threads.com/@deaftly"],
+  ["Facebook", "https://www.facebook.com/deaftlyapp"],
+];
+
+const socialLinks = (/** @type {Document} */ doc, /** @type {string} */ within) =>
+  [...doc.querySelectorAll(`${within} a`)].map(link => [text(link), link.getAttribute("href")]);
+
+test("the footer of every page links to Deaftly's social media accounts", async () => {
+  const urls = [...(await buildSite()).keys()].filter(url => url.endsWith("/"));
+  for (const url of urls) {
+    expect(socialLinks(await page(url), 'footer nav[aria-label="Social media"]'), url).toEqual(SOCIALS);
+  }
+});
+
+test("What's new and the confirmed alpha sign-up suggest following Deaftly", async () => {
+  for (const url of ["/whats-new/", "/alpha/confirmed/"]) {
+    const doc = await page(url);
+    expect(text(doc.querySelector("main .follow h2")), url).toBe("Follow Deaftly");
+    expect(socialLinks(doc, "main .follow"), url).toEqual(SOCIALS);
+  }
+});
+
 test("pages load fonts and styles from the site itself", async () => {
   const doc = await page("/");
   expect(doc.querySelector('link[rel="stylesheet"]')?.getAttribute("href")).toMatch(/^\/styles\/site\.css\?v=/);
