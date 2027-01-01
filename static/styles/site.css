@@ -237,9 +237,51 @@ a:hover {
   padding-block: 0.5rem;
 }
 
-.site-footer__copyright {
+.site-footer__end {
+  display: flex;
+  flex-wrap: wrap-reverse;
   flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.site-footer__copyright {
   margin: 0;
+}
+
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  list-style: none;
+}
+
+.social-links .social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-block: 0;
+}
+
+.social-link__icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: var(--ink);
+}
+
+.follow {
+  margin-block: 2rem;
+}
+
+.follow h2 {
+  margin-block: 0 0.5rem;
+  font-size: 1.25rem;
 }
 
 .button {
