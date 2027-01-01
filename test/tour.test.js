@@ -10,7 +10,7 @@ test("the tour follows the evening out, step by step", async () => {
     "face-to-face",
     "type-and-show",
     "show",
-    "listen-for-me",
+    "transcribe",
     "templates",
     "camera",
     "side-by-side",

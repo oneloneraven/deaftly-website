@@ -19,7 +19,7 @@ test("the hero shows all five features side by side, without Show and Chat group
     "Templates",
     "Face to face",
     "Side by side",
-    "Listen for me",
+    "Transcribe",
   ]);
   expect(features?.querySelectorAll("h2").length).toBe(5);
   expect(text(features?.querySelector('a[href="/tour/#templates"]'))).toContain("reading text live with the camera");
@@ -30,7 +30,7 @@ test("the hero shows all five features side by side, without Show and Chat group
     "/screenshots/fill.webp",
     "/screenshots/face-to-face.webp",
     "/screenshots/side-by-side.webp",
-    "/screenshots/listen.webp",
+    "/screenshots/transcribe.webp",
   ]);
 });
 
@@ -71,4 +71,23 @@ test("no page makes a claim the project can't stand behind", async () => {
     for (const phrase of BANNED) expect(body, `${url} ${phrase}`).not.toMatch(phrase);
     expect(body, url).not.toMatch(/\[[A-Z][^\]]*(TBC|TBD)[^\]]*\]/);
   }
+});
+
+test("the video comes before the features, in a shape for each width, with its description", async () => {
+  const doc = await page("/");
+  expect(doc.querySelector(".showcase + .hero-features")).not.toBeNull();
+  const video = doc.querySelector("#showcase-video");
+  expect(
+    [...(video?.querySelectorAll("source") ?? [])].map(source => [
+      source.getAttribute("src")?.split("?")[0],
+      source.getAttribute("media"),
+    ]),
+  ).toEqual([
+    ["/videos/deaftly-landscape.mp4", "(min-width: 30rem)"],
+    ["/videos/deaftly-vertical.mp4", null],
+  ]);
+  expect(video?.hasAttribute("autoplay")).toBe(false);
+  expect(video?.hasAttribute("controls")).toBe(true);
+  const described = doc.getElementById(video?.getAttribute("aria-describedby") ?? "");
+  expect(text(described)).toMatch(/^A 30-second video with no sound\./);
 });

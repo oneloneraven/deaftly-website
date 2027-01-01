@@ -72,9 +72,9 @@ test("the privacy page names no supplier and makes no blanket network claim", as
 
 test("the site says it counts visits and downloads without identifying anyone, and never claims no analytics", async () => {
   const privacy = await text("/privacy/");
-  expect(privacy).toMatch(/counts visits to the site and downloads of the app/);
-  expect(privacy).toMatch(/doesn't keep your IP address or set anything on your device/);
-  expect(privacy).toMatch(/Global Privacy Control signal, we don't count your visit/);
+  expect(privacy).toMatch(/We count visits to the site and downloads of the app/);
+  expect(privacy).toMatch(/don't keep your IP address or set anything on your device/);
+  expect(privacy).not.toMatch(/do not track|Global Privacy Control/i);
   for (const path of ["/privacy/", "/ethics/"])
     expect(await text(path)).not.toMatch(/no cookies, no analytics|analytics on this site/i);
 });

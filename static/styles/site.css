@@ -28,6 +28,9 @@
   --on-accent: #ffffff;
   --highlight: #ffe15c;
   --on-highlight: #15151a;
+  --phone-frame:
+    inset 0 0 0 1px #4e2f75, inset 0 0 0 2px #8f6cc0, inset 0 0 0 3px #bb9ce2, inset 0 0 0 4px #8460b5,
+    inset 0 0 0 5px #43296a, 0 18px 34px -10px rgb(20 10 32 / 35%);
 
   --font-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --font-heading: "Bricolage Grotesque", system-ui, sans-serif;
@@ -112,6 +115,11 @@ p {
 img {
   max-width: 100%;
   height: auto;
+}
+
+.feature-tile picture,
+.tour-step picture {
+  display: contents;
 }
 
 a {
@@ -229,9 +237,51 @@ a:hover {
   padding-block: 0.5rem;
 }
 
-.site-footer__copyright {
+.site-footer__end {
+  display: flex;
+  flex-wrap: wrap-reverse;
   flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.site-footer__copyright {
   margin: 0;
+}
+
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  list-style: none;
+}
+
+.social-links .social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-block: 0;
+}
+
+.social-link__icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: var(--ink);
+}
+
+.follow {
+  margin-block: 2rem;
+}
+
+.follow h2 {
+  margin-block: 0 0.5rem;
+  font-size: 1.25rem;
 }
 
 .button {
@@ -363,6 +413,86 @@ a:hover {
   margin: 0;
 }
 
+.showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 2.5rem;
+}
+
+.showcase [hidden] {
+  display: none;
+}
+
+.showcase__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+@media (min-width: 30rem) {
+  .showcase__frame {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.showcase__frame :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The video is light in both themes, so what sits on it keeps the same colours. */
+.showcase__toggle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.showcase__toggle:focus-visible {
+  outline: 4px solid #4e2f75;
+  outline-offset: -4px;
+}
+
+.showcase__toggle svg {
+  width: 5rem;
+  height: 5rem;
+  padding: 0.75rem;
+  border-radius: 50%;
+  background: rgb(78 47 117 / 90%);
+  fill: #ffffff;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.showcase__toggle:not([data-state="playing"]) svg,
+.showcase__toggle.is-awake:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+
+.showcase__toggle:not([data-state="paused"]) .showcase__play,
+.showcase__toggle:not([data-state="playing"]) .showcase__pause,
+.showcase__toggle:not([data-state="ended"]) .showcase__again {
+  display: none;
+}
+
+.showcase__description {
+  max-width: 44rem;
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
 .hero-features {
   display: grid;
   gap: 2rem 1.5rem;
@@ -392,9 +522,9 @@ a:hover {
   width: min(100%, 15rem);
   margin-top: auto;
   height: auto;
-  border: 0.45rem solid #15151a;
+  padding: 5px;
   border-radius: 1.75rem;
-  background: #15151a;
+  box-shadow: var(--phone-frame);
 }
 
 .feature-tile {
@@ -815,9 +945,9 @@ code {
 .tour-step img {
   flex: 0 1 min(18rem, 100%);
   min-width: 0;
-  border: 0.6rem solid #15151a;
+  padding: 5px;
   border-radius: 2.25rem;
-  background: #15151a;
+  box-shadow: var(--phone-frame);
 }
 
 .tour-step > div {
@@ -869,9 +999,9 @@ code {
   display: block;
   width: min(100%, 16rem);
   height: auto;
-  border: 0.45rem solid #15151a;
+  padding: 5px;
   border-radius: 1.75rem;
-  background: #15151a;
+  box-shadow: var(--phone-frame);
 }
 
 .situation__screen figcaption {
@@ -926,6 +1056,10 @@ code {
   flex-direction: column;
   gap: 0.75rem;
   margin-top: 2rem;
+}
+
+#tester-link {
+  margin-bottom: 1.5rem;
 }
 
 .feedback-form fieldset {

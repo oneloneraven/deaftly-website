@@ -32,6 +32,28 @@ test("the footer lists every statement page, in order", async () => {
   expect(links).toEqual(["Help", "What's new", "Ethics and sustainability", "Privacy", "Feedback"]);
 });
 
+const SOCIALS = [
+  ["Instagram", "https://www.instagram.com/deaftly/"],
+  ["Threads", "https://www.threads.com/@deaftly"],
+  ["Facebook", "https://www.facebook.com/deaftlyapp"],
+];
+
+const socialLinks = (/** @type {Document} */ doc, /** @type {string} */ within) =>
+  [...doc.querySelectorAll(`${within} a`)].map(link => [text(link), link.getAttribute("href")]);
+
+test("the footer of every page links to Deaftly's social media accounts", async () => {
+  const urls = [...(await buildSite()).keys()].filter(url => url.endsWith("/"));
+  for (const url of urls) {
+    expect(socialLinks(await page(url), 'footer nav[aria-label="Social media"]'), url).toEqual(SOCIALS);
+  }
+});
+
+test("the confirmed alpha sign-up suggests following Deaftly", async () => {
+  const doc = await page("/alpha/confirmed/");
+  expect(text(doc.querySelector("main .follow h2"))).toBe("Follow Deaftly");
+  expect(socialLinks(doc, "main .follow")).toEqual(SOCIALS);
+});
+
 test("pages load fonts and styles from the site itself", async () => {
   const doc = await page("/");
   expect(doc.querySelector('link[rel="stylesheet"]')?.getAttribute("href")).toMatch(/^\/styles\/site\.css\?v=/);
@@ -43,14 +65,15 @@ test("no page reaches a third party or publishes an email address", async () => 
   for (const [url, html] of await buildSite()) {
     expect(html, url).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
     expect(html, url).not.toMatch(/mailto:/i);
-    // ADR-0005: the feedback page loads Turnstile; no other page loads a third-party script.
-    if (url !== "/feedback/") expect(html, url).not.toMatch(/<script[^>]+src="https?:/);
+    // ADR-0005: the feedback and alpha tester pages load Turnstile; no other page loads a third-party script.
+    if (!["/feedback/", "/alpha/"].includes(url)) expect(html, url).not.toMatch(/<script[^>]+src="https?:/);
   }
 });
 
-test("the footer carries the copyright notice", async () => {
+test("the footer's copyright notice has the current year", async () => {
+  const year = new Date().toLocaleDateString("en-GB", { year: "numeric", timeZone: "Europe/London" });
   const doc = await page("/");
-  expect(text(doc.querySelector("footer .site-footer__copyright"))).toBe("© 2026 One Lone Raven");
+  expect(text(doc.querySelector("footer .site-footer__copyright"))).toBe(`© ${year} One Lone Raven`);
 });
 
 test("the home page, tour and every situation end with the same Get Deaftly call to action", async () => {

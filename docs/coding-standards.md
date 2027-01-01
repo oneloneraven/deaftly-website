@@ -75,9 +75,20 @@ to fix first and a short paragraph on what's done well.
   fields.
 - Levels: `error` needs looking at, `warn` a handled failure, `info` a
   notable step that worked, `debug` for investigation only.
-- The logger passes only allowlisted fields and redacts the rest. Never log
-  a body, an email address, a password, token or cookie, or user content.
-- Identify a person by internal id only.
+- Logs go through `src/lib/log.js`. `fetch` is wrapped in
+  `withErrorBoundary`, which logs each request as one JSON line, writes its
+  request metrics (the fixed fields in `src/lib/metrics.js`) to Analytics
+  Engine, and answers an uncaught error with a reference id.
+- The logger drops any field outside its allowlist; add one only after
+  checking it against the rules in
+  [privacy](privacy.md#operational-telemetry). A route is logged as its
+  template (`/download/apk/:param`), never the raw path, and an error as its
+  class and stack frames, never its message. Never log a body, an email
+  address, a password, token or cookie, user content, or who a person is:
+  give them the error's reference id instead.
+- No secret in a URL. Tokens, codes and credentials travel in a request body
+  or a header, never a path or query string: the host's request logs,
+  browser history and the `Referer` header all keep URLs.
 
 ### Testing
 
@@ -147,6 +158,11 @@ supply-chain exposure of every dependency.
   `strictNullChecks`. Types live in JSDoc, not TypeScript files.
 - **Unit tests with Vitest**, against real code; mock only what the
   runtime can't produce.
+- **Coverage is information, not a target.** `pnpm test:coverage` counts
+  every source file, including those no test loads, but not the CI scripts
+  in `.github/scripts`. On a pull request, the summary of the `Test` run
+  lists the added or changed lines that no unit test runs. Browser tests
+  aren't counted.
 - **Validate URL schemes server-side** for user-submitted URLs: `http:` and
   `https:` only.
 - **Client-generated UUIDs** for entity ids, so a duplicate write is an
@@ -164,6 +180,9 @@ browser support, loading, empty and error states, and accessibility.
 - **Browser runs wait for lint and typecheck.** The `e2e` and `e2e-safari`
   checks fail with a reason if a quick check failed, rather than passing as
   skipped. Superseded pull request runs are cancelled.
+- **Browser runs are skipped when the app can't be affected,** such as a
+  docs-only change. `.github/scripts/browser-scope.mjs` lists the paths that
+  don't count; take one off if the app starts being built from it.
 - **Safari runs only specs tagged `@safari`.** Safari on GitHub's macOS
   runners opens no WebDriver BiDi session, so a spec that uses BiDi
   (`browser.mock`, `emulate`, `setViewport`, `parallelMode`, per-user-context
@@ -171,6 +190,11 @@ browser support, loading, empty and error states, and accessibility.
   command it and the shared hooks use is WebDriver Classic. Other browsers
   run every spec. Keep the shared hooks Classic-only, or untagged specs and
   tagged ones will diverge.
+- **Safari runs only while `SAFARI_TESTS_ENABLED` is `true`.** It's a
+  repository variable, for when GitHub has no macOS runners to give. While
+  it's off, `e2e-safari` passes with a warning, and the change goes out
+  untested in Safari. Turn it back on with
+  `gh variable set SAFARI_TESTS_ENABLED --body true`.
 - **Escape all user-controlled data** before it's interpolated into HTML.
   Never build markup from raw input.
 - **A real `<button>` for anything clickable.** Modals have
