@@ -70,9 +70,10 @@ test("no page reaches a third party or publishes an email address", async () => 
   }
 });
 
-test("the footer carries the copyright notice", async () => {
+test("the footer's copyright notice has the current year", async () => {
+  const year = new Date().toLocaleDateString("en-GB", { year: "numeric", timeZone: "Europe/London" });
   const doc = await page("/");
-  expect(text(doc.querySelector("footer .site-footer__copyright"))).toBe("© 2026 One Lone Raven");
+  expect(text(doc.querySelector("footer .site-footer__copyright"))).toBe(`© ${year} One Lone Raven`);
 });
 
 test("the home page, tour and every situation end with the same Get Deaftly call to action", async () => {
